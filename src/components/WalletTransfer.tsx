@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { 
-  Wallet, 
-  Send, 
-  User, 
-  Lock, 
+import {
+  Wallet,
+  Send,
+  User,
+  Lock,
   AlertCircle,
   ChevronRight,
-  ChevronLeft
+  ChevronLeft,
 } from 'lucide-react';
 import PinInput from './PinInput';
 import { api } from '../services/api';
@@ -18,26 +18,22 @@ interface WalletTransferProps {
 
 export default function WalletTransfer({ onBack }: WalletTransferProps) {
   const { user, refreshUser } = useUser();
-  const [step, setStep] = useState('form'); // 'form', 'verify', 'pin', 'success'
-  
-  // Form States
+  const [step, setStep] = useState<'form' | 'verify' | 'pin' | 'success'>('form');
+
   const [recipientIdentifier, setRecipientIdentifier] = useState('');
   const [amount, setAmount] = useState('');
   const [narration, setNarration] = useState('');
-  
-  // Verification States
+
   const [isVerifying, setIsVerifying] = useState(false);
   const [recipientName, setRecipientName] = useState('');
-  
-  // Payment States
+
   const [transactionPin, setTransactionPin] = useState(['', '', '', '']);
   const [isProcessing, setIsProcessing] = useState(false);
 
-  // Mock Recent Beneficiaries
   const recentBeneficiaries = [
-    { id: 1, name: 'Aisha Bello', identifier: '08031234567', initials: 'AB', color: 'bg-purple-100 text-purple-700' },
-    { id: 2, name: 'CyberCafe Pro', identifier: 'cyberpro@gmail.com', initials: 'CP', color: 'bg-blue-100 text-blue-700' },
-    { id: 3, name: 'Sani Musa', identifier: '08129876543', initials: 'SM', color: 'bg-orange-100 text-orange-700' },
+    { id: 1, name: 'Aisha Bello', identifier: '08031234567', initials: 'AB', color: 'bg-purple-500/15 text-purple-400' },
+    { id: 2, name: 'CyberCafe Pro', identifier: 'cyberpro@gmail.com', initials: 'CP', color: 'bg-sky-500/15 text-sky-400' },
+    { id: 3, name: 'Sani Musa', identifier: '08129876543', initials: 'SM', color: 'bg-amber-500/15 text-amber-400' },
   ];
 
   const handleVerifyRecipient = (e: React.FormEvent) => {
@@ -47,11 +43,10 @@ export default function WalletTransfer({ onBack }: WalletTransferProps) {
       alert('Insufficient wallet balance');
       return;
     }
-    
+
     setIsVerifying(true);
-    // Simulate API call to check if user exists
     setTimeout(() => {
-      setRecipientName('IBRAHIM MUBARAK OLAWALE'); // Mock resolved name
+      setRecipientName('IBRAHIM MUBARAK OLAWALE');
       setIsVerifying(false);
       setStep('verify');
     }, 1200);
@@ -65,7 +60,7 @@ export default function WalletTransfer({ onBack }: WalletTransferProps) {
     const finalPin = typeof pinParam === 'string' ? pinParam : transactionPin.join('');
     if (!finalPin || finalPin.length !== 4) return;
     setIsProcessing(true);
-    
+
     try {
       await api.addTransaction({
         type: 'Transfer',
@@ -73,11 +68,11 @@ export default function WalletTransfer({ onBack }: WalletTransferProps) {
         status: 'Success',
         details: `Wallet Transfer to ${recipientName}`,
         recipient: recipientIdentifier,
-        pin: finalPin
+        pin: finalPin,
       });
       await refreshUser();
       setStep('success');
-    } catch (error) {
+    } catch {
       alert('Transfer failed. Please try again.');
     } finally {
       setIsProcessing(false);
@@ -85,166 +80,173 @@ export default function WalletTransfer({ onBack }: WalletTransferProps) {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 font-sans md:py-8">
-      <div className="max-w-md mx-auto bg-white min-h-screen md:min-h-[auto] md:rounded-3xl md:shadow-xl overflow-hidden relative">
-        
+    <div className="min-h-screen bg-[#111415] text-[#e1e3e4] font-sans mesh-gradient pb-12">
+      <div className="mobile-shell relative">
         {/* Header */}
-        <header className="px-5 pt-6 pb-4 bg-white sticky top-0 z-20 flex items-center border-b border-gray-100 shadow-sm">
-          <button 
+        <header className="sticky top-0 z-30 safe-top pt-4 pb-3.5 bg-[#111415]/85 backdrop-blur-xl border-b border-white/5 -mx-4 px-4 flex items-center gap-3 mb-5">
+          <button
             onClick={() => {
-              if (step === 'success') { setStep('form'); setRecipientIdentifier(''); setAmount(''); setNarration(''); }
-              else if (step === 'pin') setStep('verify');
+              if (step === 'success') {
+                setStep('form');
+                setRecipientIdentifier('');
+                setAmount('');
+                setNarration('');
+              } else if (step === 'pin') setStep('verify');
               else if (step === 'verify') setStep('form');
               else onBack();
             }}
-            className="p-2 -ml-2 hover:bg-gray-50 rounded-full transition-colors"
+            className="w-9 h-9 glass-panel flex items-center justify-center hover:bg-white/10 active:scale-95"
           >
-            <ChevronLeft size={24} className="text-gray-700" />
+            <ChevronLeft size={20} />
           </button>
-          <h1 className="text-lg font-bold text-gray-900 ml-2">Transfer Funds</h1>
+          <h1 className="text-base font-black tracking-tight">Transfer Funds</h1>
         </header>
 
         {/* STEP 1: ENTER DETAILS */}
         {step === 'form' && (
-          <div className="animate-in fade-in slide-in-from-right-4 duration-300">
-            
-            <div className="p-5">
-              {/* Wallet Balance Snippet */}
-              <div className="flex items-center justify-between bg-emerald-50 p-4 rounded-2xl mb-6 border border-emerald-100">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-emerald-100 rounded-full text-emerald-600">
-                    <Wallet size={20} />
+          <div className="space-y-5 animate-in fade-in slide-in-from-right-4 duration-300">
+            {/* Wallet Balance */}
+            <div className="glass-panel p-4 flex items-center justify-between border-[#66df75]/15">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#66df75]/15 flex items-center justify-center text-[#66df75]">
+                  <Wallet size={20} />
+                </div>
+                <div>
+                  <p className="text-[10px] font-black text-[#e1e3e4]/50 uppercase tracking-widest">Available Balance</p>
+                  <p className="text-sm font-black text-white tabular-nums">
+                    ₦{(user?.balance || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}
+                  </p>
+                </div>
+              </div>
+              <span className="text-[10px] font-black text-[#66df75] bg-[#66df75]/10 px-2.5 py-1 rounded-lg border border-[#66df75]/20">
+                Free P2P
+              </span>
+            </div>
+
+            <form onSubmit={handleVerifyRecipient} className="glass-panel p-4 sm:p-5 space-y-4">
+              <div>
+                <label className="block text-[10px] font-black text-[#66df75] uppercase tracking-[0.18em] mb-1.5">
+                  Send To (Email or Phone Number)
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                    <User size={17} className="text-[#e1e3e4]/40" />
                   </div>
-                  <div>
-                    <p className="text-xs text-emerald-800 font-medium">Available Balance</p>
-                    <p className="text-sm font-bold text-emerald-900">₦ {user?.balance.toLocaleString('en-US', {minimumFractionDigits: 2})}</p>
-                  </div>
+                  <input
+                    type="text"
+                    placeholder="e.g. 08012345678 or user@email.com"
+                    value={recipientIdentifier}
+                    onChange={(e) => setRecipientIdentifier(e.target.value)}
+                    required
+                    className="w-full pl-10 pr-4 py-3.5 bg-white/5 border border-white/10 rounded-xl text-sm text-white font-bold focus:outline-none focus:ring-2 focus:ring-[#66df75]/50 transition-all"
+                  />
                 </div>
               </div>
 
-              <form onSubmit={handleVerifyRecipient} className="space-y-5">
-                
-                {/* Recipient Input */}
-                <div>
-                  <label className="block text-sm font-bold text-gray-700 mb-2">Send To (Email or Phone Number)</label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                      <User size={18} className="text-gray-400" />
-                    </div>
-                    <input 
-                      type="text" 
-                      placeholder="e.g. 08012345678 or user@email.com"
-                      value={recipientIdentifier}
-                      onChange={(e) => setRecipientIdentifier(e.target.value)}
-                      required
-                      className="w-full pl-11 pr-4 py-3.5 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-900 font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all"
-                    />
+              <div>
+                <label className="block text-[10px] font-black text-[#66df75] uppercase tracking-[0.18em] mb-1.5">
+                  Amount (₦)
+                </label>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                    <span className="text-[#66df75] font-black text-base">₦</span>
                   </div>
-                </div>
-
-                {/* Amount Input */}
-                <div>
-                  <label className="block text-sm font-bold text-gray-700 mb-2">Amount (₦)</label>
-                  <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                      <span className="text-gray-500 font-bold text-lg">₦</span>
-                    </div>
-                    <input 
-                      type="number" 
-                      placeholder="0.00"
-                      min="100"
-                      max="12500" // Bound by available balance
-                      value={amount}
-                      onChange={(e) => setAmount(e.target.value)}
-                      required
-                      className="w-full pl-10 pr-4 py-3.5 bg-gray-50 border border-gray-200 rounded-xl text-lg text-gray-900 font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all"
-                    />
-                  </div>
-                </div>
-
-                {/* Narration Input (Optional) */}
-                <div>
-                  <label className="block text-sm font-bold text-gray-700 mb-2">Note / Narration (Optional)</label>
-                  <input 
-                    type="text" 
-                    placeholder="What is this for?"
-                    value={narration}
-                    maxLength={50}
-                    onChange={(e) => setNarration(e.target.value)}
-                    className="w-full px-4 py-3.5 bg-gray-50 border border-gray-200 rounded-xl text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition-all"
+                  <input
+                    type="number"
+                    placeholder="0.00"
+                    min="100"
+                    max="12500"
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                    required
+                    className="w-full pl-9 pr-4 py-3.5 bg-white/5 border border-white/10 rounded-xl text-lg text-white font-black tabular-nums focus:outline-none focus:ring-2 focus:ring-[#66df75]/50 transition-all"
                   />
                 </div>
+              </div>
 
-                {/* Action Button */}
-                <div className="pt-2">
-                  <button 
-                    type="submit"
-                    disabled={!recipientIdentifier || !amount || Number(amount) < 100 || isVerifying}
-                    className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-gray-300 disabled:text-gray-500 text-white font-bold py-4 rounded-xl shadow-md transition-all flex justify-center items-center gap-2"
-                  >
-                    {isVerifying ? (
-                      <><svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Verifying User...</>
-                    ) : (
-                      'Next'
-                    )}
-                  </button>
-                </div>
-              </form>
-            </div>
+              <div>
+                <label className="block text-[10px] font-black text-[#66df75] uppercase tracking-[0.18em] mb-1.5">
+                  Note / Narration (Optional)
+                </label>
+                <input
+                  type="text"
+                  placeholder="What is this for?"
+                  value={narration}
+                  maxLength={50}
+                  onChange={(e) => setNarration(e.target.value)}
+                  className="w-full px-4 py-3.5 bg-white/5 border border-white/10 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-[#66df75]/50 transition-all"
+                />
+              </div>
 
-            {/* Recent Beneficiaries Section */}
-            <div className="mt-2 border-t border-gray-100 pt-5 px-5">
-              <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">Recent Transfers</h3>
-              <div className="space-y-3">
+              <button
+                type="submit"
+                disabled={!recipientIdentifier || !amount || Number(amount) < 100 || isVerifying}
+                className="w-full btn-primary py-3.5 disabled:opacity-40 flex justify-center items-center gap-2 text-xs font-black uppercase tracking-widest"
+              >
+                {isVerifying ? (
+                  <>
+                    <div className="w-4 h-4 border-2 border-[#111415] border-t-transparent rounded-full animate-spin"></div>
+                    <span>Verifying User...</span>
+                  </>
+                ) : (
+                  'Next'
+                )}
+              </button>
+            </form>
+
+            {/* Recent Beneficiaries */}
+            <div className="space-y-2.5">
+              <h3 className="text-[10px] font-black text-[#66df75] uppercase tracking-[0.18em] px-1">Recent Transfers</h3>
+              <div className="glass-panel overflow-hidden divide-y divide-white/5">
                 {recentBeneficiaries.map((beneficiary) => (
-                  <button 
+                  <button
                     key={beneficiary.id}
+                    type="button"
                     onClick={() => handleSelectBeneficiary(beneficiary)}
-                    className="w-full bg-white border border-gray-100 p-3 rounded-xl flex items-center gap-3 hover:border-emerald-200 hover:bg-emerald-50/50 transition-all text-left group"
+                    className="w-full p-3.5 flex items-center gap-3 hover:bg-white/5 active:bg-white/10 transition-colors text-left group"
                   >
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm ${beneficiary.color}`}>
+                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-black text-xs shrink-0 ${beneficiary.color}`}>
                       {beneficiary.initials}
                     </div>
-                    <div className="flex-1">
-                      <h4 className="font-bold text-gray-900 text-sm">{beneficiary.name}</h4>
-                      <p className="text-xs text-gray-500">{beneficiary.identifier}</p>
+                    <div className="flex-1 min-w-0">
+                      <h4 className="font-bold text-white text-sm truncate">{beneficiary.name}</h4>
+                      <p className="text-xs text-[#e1e3e4]/50 truncate">{beneficiary.identifier}</p>
                     </div>
-                    <ChevronRight size={18} className="text-gray-300 group-hover:text-emerald-500 transition-colors" />
+                    <ChevronRight size={16} className="text-[#e1e3e4]/30 group-hover:text-[#66df75] transition-colors shrink-0" />
                   </button>
                 ))}
               </div>
             </div>
-
           </div>
         )}
 
         {/* STEP 2: VERIFY DETAILS */}
         {step === 'verify' && (
-          <div className="p-5 animate-in fade-in slide-in-from-right-4 duration-300">
-            <div className="bg-orange-50 border border-orange-200 p-4 rounded-xl flex gap-3 mb-6">
-              <AlertCircle size={24} className="text-orange-500 flex-shrink-0" />
-              <p className="text-xs text-orange-800 leading-relaxed font-medium">
-                Please confirm the recipient's name. Wallet transfers are instant and <strong className="font-bold">cannot be reversed</strong>.
+          <div className="space-y-5 animate-in fade-in slide-in-from-right-4 duration-300">
+            <div className="glass-panel p-4 flex gap-3 border-amber-500/25 bg-amber-500/5">
+              <AlertCircle size={20} className="text-amber-400 shrink-0 mt-0.5" />
+              <p className="text-xs text-[#e1e3e4]/80 leading-relaxed font-medium">
+                Please confirm the recipient's name. Wallet transfers are instant and <strong className="text-white">cannot be reversed</strong>.
               </p>
             </div>
 
-            <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm mb-6 flex flex-col items-center text-center">
-              <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center text-gray-600 mb-3 shadow-inner">
-                <User size={32} />
+            <div className="glass-panel p-6 flex flex-col items-center text-center">
+              <div className="w-14 h-14 bg-[#66df75]/15 rounded-2xl flex items-center justify-center text-[#66df75] mb-3">
+                <User size={28} />
               </div>
-              <p className="text-xs text-gray-500 font-medium mb-1">Sending to</p>
-              <h3 className="text-xl font-black text-gray-900 mb-1">{recipientName}</h3>
-              <p className="text-sm font-bold text-gray-500 tracking-wider mb-6">{recipientIdentifier}</p>
-              
-              <div className="w-full pt-4 border-t border-gray-100 flex justify-between items-center">
-                <p className="text-sm text-gray-500 font-medium">Amount to Send</p>
-                <p className="text-2xl font-black text-emerald-600">₦{Number(amount).toLocaleString()}</p>
+              <p className="text-xs text-[#e1e3e4]/50 font-medium mb-1">Sending to</p>
+              <h3 className="text-lg font-black text-white mb-0.5">{recipientName}</h3>
+              <p className="text-xs font-bold text-[#e1e3e4]/60 tracking-wider mb-5">{recipientIdentifier}</p>
+
+              <div className="w-full pt-4 border-t border-white/10 flex justify-between items-center">
+                <p className="text-xs text-[#e1e3e4]/60 font-bold uppercase tracking-wider">Amount to Send</p>
+                <p className="text-2xl font-black text-[#66df75] tabular-nums">₦{Number(amount).toLocaleString()}</p>
               </div>
             </div>
 
-            <button 
+            <button
               onClick={() => setStep('pin')}
-              className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-4 rounded-xl shadow-md transition-all flex justify-center items-center"
+              className="w-full btn-primary py-3.5 text-xs font-black uppercase tracking-widest"
             >
               Confirm & Continue
             </button>
@@ -253,85 +255,82 @@ export default function WalletTransfer({ onBack }: WalletTransferProps) {
 
         {/* STEP 3: PIN VERIFICATION */}
         {step === 'pin' && (
-          <div className="p-6 flex flex-col items-center animate-in slide-in-from-bottom-8 duration-300">
-            <div className="w-16 h-16 bg-blue-50 text-blue-500 rounded-full flex items-center justify-center mb-6">
-              <Lock size={32} />
+          <div className="glass-panel p-6 flex flex-col items-center animate-in slide-in-from-bottom-8 duration-300">
+            <div className="w-14 h-14 bg-[#66df75]/15 text-[#66df75] rounded-2xl flex items-center justify-center mb-5">
+              <Lock size={26} />
             </div>
-            <h2 className="text-xl font-bold text-gray-900 mb-2">Enter Wallet PIN</h2>
-            <p className="text-sm text-gray-500 text-center mb-8 px-4">
-              Enter your 4-digit PIN to authorize the transfer of <strong className="text-gray-800">₦{Number(amount).toLocaleString()}</strong>.
+            <h2 className="text-lg font-black text-white mb-1.5">Enter Wallet PIN</h2>
+            <p className="text-xs text-[#e1e3e4]/60 text-center mb-6 px-2">
+              Authorize transfer of <strong className="text-white">₦{Number(amount).toLocaleString()}</strong> to {recipientName}.
             </p>
 
-            <PinInput 
-              pin={transactionPin} 
-              setPin={setTransactionPin} 
+            <PinInput
+              pin={transactionPin}
+              setPin={setTransactionPin}
               onComplete={handlePinSubmit}
               disabled={isProcessing}
             />
 
-            <button 
+            <button
               onClick={handlePinSubmit}
               disabled={isProcessing || transactionPin.join('').length !== 4}
-              className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-400 text-white font-bold py-4 rounded-xl shadow-md transition-all flex justify-center items-center gap-2"
+              className="w-full btn-primary py-3.5 mt-4 disabled:opacity-40 flex justify-center items-center gap-2 text-xs font-black uppercase tracking-widest"
             >
-              {isProcessing ? (
-                <><svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Processing...</>
-              ) : (
-                'Send Money'
-              )}
+              {isProcessing ? 'Processing...' : 'Send Money'}
             </button>
           </div>
         )}
 
-        {/* STEP 4: SUCCESS / RECEIPT */}
+        {/* STEP 4: SUCCESS */}
         {step === 'success' && (
-          <div className="p-6 flex flex-col items-center animate-in zoom-in-95 duration-500 pt-10">
-            <div className="w-20 h-20 bg-emerald-100 text-emerald-500 rounded-full flex items-center justify-center mb-4 relative">
-              <span className="absolute animate-ping inline-flex h-full w-full rounded-full bg-emerald-400 opacity-20"></span>
-              <Send size={32} className="ml-1" />
+          <div className="glass-panel p-6 flex flex-col items-center text-center animate-in zoom-in-95 duration-500">
+            <div className="w-16 h-16 bg-[#66df75]/15 text-[#66df75] rounded-2xl flex items-center justify-center mb-4">
+              <Send size={28} />
             </div>
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">Transfer Successful!</h2>
-            <p className="text-sm text-gray-500 mb-8 text-center max-w-[250px]">
-              You have successfully sent funds to <strong className="text-gray-800">{recipientName}</strong>.
+            <h2 className="text-xl font-black text-white mb-1">Transfer Successful!</h2>
+            <p className="text-xs text-[#e1e3e4]/60 mb-6 max-w-[260px]">
+              You have successfully sent funds to <strong className="text-white">{recipientName}</strong>.
             </p>
 
-            <div className="w-full bg-gray-50 rounded-2xl p-5 mb-6 text-left border border-gray-200 shadow-sm space-y-4">
-              <div className="flex justify-between items-start text-sm">
-                <span className="text-gray-500 font-medium">Amount Sent</span>
-                <span className="font-black text-emerald-600 text-lg">₦{Number(amount).toLocaleString()}</span>
+            <div className="w-full glass-card p-4 mb-6 text-left space-y-3">
+              <div className="flex justify-between items-center text-xs">
+                <span className="text-[#e1e3e4]/50 font-semibold">Amount Sent</span>
+                <span className="font-black text-[#66df75] text-base tabular-nums">₦{Number(amount).toLocaleString()}</span>
               </div>
-              <div className="flex justify-between items-start text-sm">
-                <span className="text-gray-500 font-medium">Recipient</span>
+              <div className="flex justify-between items-start text-xs">
+                <span className="text-[#e1e3e4]/50 font-semibold">Recipient</span>
                 <div className="text-right">
-                  <span className="font-bold text-gray-900 block">{recipientName}</span>
-                  <span className="text-xs text-gray-500">{recipientIdentifier}</span>
+                  <span className="font-bold text-white block">{recipientName}</span>
+                  <span className="text-[11px] text-[#e1e3e4]/50">{recipientIdentifier}</span>
                 </div>
               </div>
               {narration && (
-                <div className="flex justify-between items-start text-sm">
-                  <span className="text-gray-500 font-medium">Note</span>
-                  <span className="font-medium text-gray-800 text-right max-w-[60%] italic">"{narration}"</span>
+                <div className="flex justify-between items-start text-xs">
+                  <span className="text-[#e1e3e4]/50 font-semibold">Note</span>
+                  <span className="font-medium text-white text-right max-w-[60%] italic">"{narration}"</span>
                 </div>
               )}
-              <div className="pt-4 border-t border-gray-200 flex justify-between items-center text-sm">
-                <span className="text-gray-500 font-medium">Transaction Fee</span>
-                <span className="font-bold text-gray-900">₦0.00 (Free)</span>
-              </div>
-              <div className="flex justify-between items-center text-sm">
-                <span className="text-gray-500 font-medium">Reference ID</span>
-                <span className="font-mono text-xs text-gray-600">BD-TRF-92813X</span>
+              <div className="pt-3 border-t border-white/10 flex justify-between items-center text-xs">
+                <span className="text-[#e1e3e4]/50 font-semibold">Fee</span>
+                <span className="font-bold text-white">₦0.00 (Free)</span>
               </div>
             </div>
 
-            <button 
-              onClick={() => { setStep('form'); setRecipientIdentifier(''); setAmount(''); setNarration(''); setTransactionPin(['','','','']); onBack(); }}
-              className="w-full bg-gray-900 hover:bg-black text-white font-bold py-4 rounded-xl shadow-md transition-all"
+            <button
+              onClick={() => {
+                setStep('form');
+                setRecipientIdentifier('');
+                setAmount('');
+                setNarration('');
+                setTransactionPin(['', '', '', '']);
+                onBack();
+              }}
+              className="w-full btn-primary py-3.5 text-xs font-black uppercase tracking-widest"
             >
               Done
             </button>
           </div>
         )}
-
       </div>
     </div>
   );

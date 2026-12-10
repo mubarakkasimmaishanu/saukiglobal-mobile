@@ -296,10 +296,10 @@ export default function FundWallet({ onBack }: FundWalletProps) {
 
   return (
     <div className="min-h-screen bg-[#111415] text-[#e1e3e4] font-sans mesh-gradient pb-12">
-      <div className="max-w-md mx-auto relative px-6">
+      <div className="mobile-shell relative">
         
         {/* Header */}
-        <header className="py-8 flex items-center gap-4">
+        <header className="pt-5 pb-4 safe-top flex items-center gap-3">
           <button
             onClick={() => step === 'form' ? onBack() : setStep('form')}
             className="w-10 h-10 glass-panel flex items-center justify-center hover:bg-white/10"

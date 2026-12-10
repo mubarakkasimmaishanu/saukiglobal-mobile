@@ -240,7 +240,7 @@ export default function ElectricityBill({ onBack, onFund }: ElectricityBillProps
 
   return (
     <div className="min-h-screen bg-[#111415] text-[#e1e3e4] font-sans mesh-gradient pb-16 selection:bg-[#66df75] selection:text-[#111415]">
-      <div className="max-w-md mx-auto relative px-5 pt-3">
+      <div className="mobile-shell relative pt-2">
         
         {/* HEADER */}
         <header className="py-4 flex items-center justify-between">

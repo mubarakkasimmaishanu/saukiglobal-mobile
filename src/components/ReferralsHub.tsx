@@ -128,7 +128,7 @@ export default function ReferralsHub({ onBack }: ReferralsHubProps) {
   return (
     <div className="min-h-screen bg-[#080d09] text-[#e1e3e4] pb-24 font-sans relative overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between p-6 bg-[#111415]/80 backdrop-blur-md sticky top-0 z-40 border-b border-white/5">
+      <div className="flex items-center justify-between px-4 pt-4 pb-3.5 safe-top bg-[#111415]/85 backdrop-blur-xl sticky top-0 z-40 border-b border-white/5">
         <button
           onClick={onBack}
           className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white hover:bg-white/10 active:scale-95 transition-all cursor-pointer"
@@ -139,7 +139,7 @@ export default function ReferralsHub({ onBack }: ReferralsHubProps) {
         <div className="w-10 h-10"></div>
       </div>
 
-      <div className="p-6 max-w-xl mx-auto space-y-6">
+      <div className="mobile-shell pt-4 pb-8 space-y-5">
 
         {/* Title Hero */}
         <div className="flex items-center gap-4">

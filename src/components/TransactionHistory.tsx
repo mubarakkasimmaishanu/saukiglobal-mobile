@@ -140,34 +140,50 @@ export default function TransactionHistory({ onBack }: TransactionHistoryProps) 
 
   return (
     <div className="min-h-screen bg-[#111415] text-[#e1e3e4] font-sans mesh-gradient">
-      <div className="max-w-md mx-auto relative px-6 pb-24">
+      <div className="mobile-shell relative pb-24">
         
         {/* Header */}
-        <header className="py-8 flex items-center justify-between">
-          <div className="flex items-center gap-4">
+        <header className="pt-4 pb-3.5 safe-top sticky top-0 z-30 bg-[#111415]/80 backdrop-blur-xl border-b border-white/5 -mx-4 px-4 flex items-center justify-between mb-4">
+          <div className="flex items-center gap-3">
             <button
               onClick={onBack}
-              className="w-10 h-10 glass-panel flex items-center justify-center hover:bg-white/10 transition-colors"
+              className="w-9 h-9 glass-panel flex items-center justify-center hover:bg-white/10 transition-colors"
             >
               <ChevronLeft size={20} />
             </button>
-            <h1 className="text-xl font-black tracking-tighter">Activity</h1>
+            <h1 className="text-lg font-black tracking-tight">Activity</h1>
           </div>
-          <button 
-            onClick={() => setShowFilterDropdown(!showFilterDropdown)}
-            className={`w-10 h-10 glass-panel flex items-center justify-center transition-colors ${statusFilter !== 'all' ? 'text-[#66df75] border-[#66df75]/20' : ''}`}
-          >
-            <Filter size={18} />
-          </button>
+          <div className="relative">
+            <button 
+              onClick={() => setShowFilterDropdown(!showFilterDropdown)}
+              className={`w-9 h-9 glass-panel flex items-center justify-center transition-colors ${statusFilter !== 'all' ? 'text-[#66df75] border-[#66df75]/30' : ''}`}
+            >
+              <Filter size={17} />
+            </button>
+            {showFilterDropdown && (
+              <div className="absolute right-0 top-11 w-40 glass-panel border border-white/10 shadow-2xl overflow-hidden z-40">
+                {['all', 'Success', 'Pending', 'Failed'].map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => { setStatusFilter(s); setShowFilterDropdown(false); }}
+                    className={`w-full text-left px-3.5 py-2.5 text-xs font-bold transition-colors ${statusFilter === s ? 'bg-[#66df75]/15 text-[#66df75]' : 'text-[#e1e3e4]/80 hover:bg-white/5'}`}
+                  >
+                    {s === 'all' ? 'All Statuses' : s}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </header>
 
         {/* Filters */}
-        <div className="flex gap-2 mb-8 bg-white/5 p-1 rounded-2xl border border-white/5">
+        <div className="flex gap-1.5 mb-5 bg-white/5 p-1 rounded-xl border border-white/5">
           {['all', 'in', 'out'].map((tab) => (
             <button
               key={tab}
               onClick={() => setActiveTab(tab)}
-              className={`flex-1 py-3 text-[10px] font-black uppercase tracking-widest rounded-xl transition-all ${activeTab === tab ? 'bg-[#66df75] text-[#111415] shadow-lg' : 'text-[#e1e3e4]/40 hover:text-white'}`}
+              className={`flex-1 py-2.5 text-[10px] font-black uppercase tracking-widest rounded-lg transition-all ${activeTab === tab ? 'bg-[#66df75] text-[#111415] shadow-md' : 'text-[#e1e3e4]/50 hover:text-white'}`}
             >
               {tab === 'all' ? 'All' : tab === 'in' ? 'Funding' : 'Payments'}
             </button>
@@ -183,10 +199,10 @@ export default function TransactionHistory({ onBack }: TransactionHistoryProps) 
 
         {/* Receipt Modal */}
         {selectedTx && (
-          <div className="fixed inset-0 z-[60] flex items-end justify-center px-6 pb-12 animate-in fade-in duration-300">
+          <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center px-3.5 pb-4 sm:pb-6 animate-in fade-in duration-300">
             <div className="absolute inset-0 bg-[#111415]/80 backdrop-blur-md" onClick={() => setSelectedTx(null)}></div>
             
-            <div className={`w-full max-w-sm glass-panel p-8 relative overflow-hidden animate-in slide-in-from-bottom-8 duration-500 ${selectedTx.status === 'Failed' ? 'border-red-500/20' : 'border-emerald-500/20'}`}>
+            <div className={`w-full max-w-[440px] glass-panel p-5 sm:p-6 max-h-[90vh] overflow-y-auto relative animate-in slide-in-from-bottom-8 duration-500 ${selectedTx.status === 'Failed' ? 'border-red-500/20' : 'border-emerald-500/20'}`}>
               <div className={`absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent ${selectedTx.status === 'Failed' ? 'via-[#ef4444]' : 'via-[#66df75]'} to-transparent`}></div>
               
               <div className="flex justify-between items-center mb-10">

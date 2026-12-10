@@ -320,11 +320,11 @@ function AppContent() {
             window.open(`https://wa.me/${cleanWhatsappNumber}`, '_blank');
           }}
           className={`fixed ${
-            currentView === 'dashboard' ? 'bottom-28' : 'bottom-6'
-          } right-6 w-12 h-12 bg-[#25D366] text-white rounded-full flex items-center justify-center shadow-lg shadow-[#25D366]/20 hover:scale-105 active:scale-95 transition-all z-[9999] hover:bg-[#20ba56] cursor-pointer`}
+            currentView === 'dashboard' ? 'bottom-[5.75rem]' : 'bottom-5'
+          } right-4 w-11 h-11 bg-[#25D366] text-white rounded-full flex items-center justify-center shadow-lg shadow-[#25D366]/25 hover:scale-105 active:scale-95 transition-all z-40 hover:bg-[#20ba56] cursor-pointer`}
           title="Chat with WhatsApp Support"
         >
-          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
             <path d="M12.012 2c-5.506 0-9.989 4.478-9.99 9.984a9.96 9.96 0 0 0 1.333 4.993L2 22l5.13-1.347a9.96 9.96 0 0 0 4.88 1.272h.005c5.505 0 9.99-4.478 9.99-9.985 0-2.667-1.037-5.176-2.924-7.062C17.194 3.037 14.683 2 12.012 2zm5.72 14.106c-.252.712-1.461 1.306-2.01 1.392-.5.077-1.15.142-3.32-.727-2.775-1.112-4.545-3.957-4.684-4.144-.139-.187-1.127-1.503-1.127-2.868 0-1.366.711-2.034.966-2.304.254-.27.55-.337.734-.337.184 0 .368.002.527.009.167.008.39-.063.612.48.227.556.776 1.905.843 2.043.067.137.112.298.02.482-.09.186-.137.3-.272.464-.136.163-.284.364-.407.49-.138.14-.28.293-.12.571.16.278.71 1.173 1.523 1.9.998.892 1.84 1.168 2.099 1.277.26.11.411.092.565-.083.153-.175.656-.764.832-1.026.175-.262.35-.22.589-.13.24.088 1.523.719 1.787.85.263.13.439.197.503.31.064.11.064.643-.188 1.355z"/>
           </svg>
         </button>

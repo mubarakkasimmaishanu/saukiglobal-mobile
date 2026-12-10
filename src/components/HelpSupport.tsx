@@ -151,10 +151,10 @@ export default function HelpSupport({ onBack }: HelpSupportProps) {
 
   return (
     <div className="min-h-screen bg-[#111415] text-[#e1e3e4] font-sans mesh-gradient animate-in fade-in duration-300">
-      <div className="max-w-md mx-auto relative px-6 pb-12 flex flex-col">
+      <div className="mobile-shell relative pb-12 flex flex-col">
         
         {/* Header */}
-        <header className="py-8 flex items-center gap-4 bg-transparent">
+        <header className="pt-5 pb-4 safe-top flex items-center gap-3 bg-transparent">
           <button 
             onClick={onBack}
             className="w-10 h-10 glass-panel flex items-center justify-center hover:bg-white/10 transition-colors"

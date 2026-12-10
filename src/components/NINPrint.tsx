@@ -1,15 +1,14 @@
 import React, { useState } from 'react';
-import { 
-  Wallet, 
-  Fingerprint, 
-  FileText, 
-  Lock, 
-  CheckCircle2, 
+import {
+  Wallet,
+  Fingerprint,
+  FileText,
+  Lock,
   AlertCircle,
   Clock,
   Download,
   CreditCard,
-  ChevronLeft
+  ChevronLeft,
 } from 'lucide-react';
 import PinInput from './PinInput';
 import { api } from '../services/api';
@@ -21,20 +20,17 @@ interface NINPrintProps {
 
 export default function NINPrint({ onBack }: NINPrintProps) {
   const { user, refreshUser } = useUser();
-  const [step, setStep] = useState('form'); // 'form', 'pin', 'success'
-  
-  // Form States
+  const [step, setStep] = useState<'form' | 'pin' | 'success'>('form');
+
   const [ninNumber, setNinNumber] = useState('');
-  const [slipType, setSlipType] = useState('standard'); // 'standard', 'premium'
-  
-  // Payment States
+  const [slipType, setSlipType] = useState<'standard' | 'premium'>('standard');
+
   const [transactionPin, setTransactionPin] = useState(['', '', '', '']);
   const [isProcessing, setIsProcessing] = useState(false);
 
-  // Pricing
-  const pricing: Record<string, number> = {
-    standard: 500, // Regular paper slip PDF
-    premium: 1000  // Premium plastic ID card format PDF
+  const pricing: Record<'standard' | 'premium', number> = {
+    standard: 500,
+    premium: 1000,
   };
 
   const handleProcessPayment = (e: React.FormEvent) => {
@@ -47,7 +43,7 @@ export default function NINPrint({ onBack }: NINPrintProps) {
     const finalPin = typeof pinParam === 'string' ? pinParam : transactionPin.join('');
     if (!finalPin || finalPin.length !== 4) return;
     setIsProcessing(true);
-    
+
     try {
       await api.addTransaction({
         type: 'General',
@@ -55,18 +51,18 @@ export default function NINPrint({ onBack }: NINPrintProps) {
         status: 'Success',
         details: `NIN Print (${slipType.toUpperCase()}) for ${ninNumber}`,
         recipient: ninNumber,
-        pin: finalPin
+        pin: finalPin,
       });
-      
+
       await api.addRequest({
         service: 'NIN Printing',
         price: pricing[slipType],
-        details: `Type: ${slipType.toUpperCase()} | NIN: ${ninNumber}`
+        details: `Type: ${slipType.toUpperCase()} | NIN: ${ninNumber}`,
       });
-      
+
       await refreshUser();
       setStep('success');
-    } catch (err) {
+    } catch {
       alert('Payment failed. Please try again.');
     } finally {
       setIsProcessing(false);
@@ -76,212 +72,205 @@ export default function NINPrint({ onBack }: NINPrintProps) {
   const currentPrice = pricing[slipType];
 
   return (
-    <div className="min-h-screen bg-gray-50 font-sans md:py-8">
-      <div className="max-w-md mx-auto bg-white min-h-screen md:min-h-[auto] md:rounded-3xl md:shadow-xl overflow-hidden relative">
-        
+    <div className="min-h-screen bg-[#111415] text-[#e1e3e4] font-sans mesh-gradient pb-12">
+      <div className="mobile-shell relative">
         {/* Header */}
-        <header className="px-5 pt-6 pb-4 bg-teal-600 text-white sticky top-0 z-20 flex items-center shadow-md">
-          <button 
+        <header className="sticky top-0 z-30 safe-top pt-4 pb-3.5 bg-[#111415]/85 backdrop-blur-xl border-b border-white/5 -mx-4 px-4 flex items-center gap-3 mb-5">
+          <button
             onClick={() => {
-              if (step === 'success') { setStep('form'); setNinNumber(''); }
-              else if (step === 'pin') setStep('form');
+              if (step === 'success') {
+                setStep('form');
+                setNinNumber('');
+              } else if (step === 'pin') setStep('form');
               else onBack();
             }}
-            className="p-2 -ml-2 hover:bg-teal-700 rounded-full transition-colors"
+            className="w-9 h-9 glass-panel flex items-center justify-center hover:bg-white/10 active:scale-95"
           >
-            <ChevronLeft size={24} />
+            <ChevronLeft size={20} />
           </button>
-          <h1 className="text-lg font-bold ml-2">Print NIN Slip</h1>
+          <h1 className="text-base font-black tracking-tight">Print NIN Slip</h1>
         </header>
 
-        {/* STEP 1: ENTER DETAILS */}
+        {/* STEP 1 */}
         {step === 'form' && (
-          <div className="p-5 animate-in fade-in slide-in-from-right-4 duration-300">
-            
-            {/* Wallet Balance */}
-            <div className="flex items-center justify-between bg-teal-50 p-4 rounded-2xl mb-6 border border-teal-100">
+          <div className="space-y-5 animate-in fade-in slide-in-from-right-4 duration-300">
+            <div className="glass-panel p-4 flex items-center justify-between border-[#66df75]/15">
               <div className="flex items-center gap-3">
-                <div className="p-2 bg-teal-100 rounded-full text-teal-600">
+                <div className="w-10 h-10 rounded-xl bg-[#66df75]/15 flex items-center justify-center text-[#66df75]">
                   <Wallet size={20} />
                 </div>
                 <div>
-                  <p className="text-xs text-teal-800 font-medium">Available Balance</p>
-                  <p className="text-sm font-bold text-teal-900">₦ {user?.balance.toLocaleString(undefined, { minimumFractionDigits: 2 })}</p>
+                  <p className="text-[10px] font-black text-[#e1e3e4]/50 uppercase tracking-widest">Available Balance</p>
+                  <p className="text-sm font-black text-white tabular-nums">
+                    ₦{(user?.balance || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                  </p>
                 </div>
               </div>
             </div>
 
-            <form onSubmit={handleProcessPayment} className="space-y-6">
-              
-              {/* Slip Type Selection */}
+            <form onSubmit={handleProcessPayment} className="glass-panel p-4 sm:p-5 space-y-5">
               <div>
-                <label className="block text-sm font-bold text-gray-700 mb-3">Select Slip Format</label>
-                <div className="space-y-3">
+                <label className="block text-[10px] font-black text-[#66df75] uppercase tracking-[0.18em] mb-2.5">
+                  Select Slip Format
+                </label>
+                <div className="space-y-2.5">
                   <button
                     type="button"
                     onClick={() => setSlipType('standard')}
-                    className={`w-full p-4 rounded-2xl border-2 text-left transition-all flex gap-4 items-center ${
-                      slipType === 'standard' 
-                        ? 'border-teal-500 bg-teal-50 shadow-sm' 
-                        : 'border-gray-200 bg-white hover:border-teal-200'
+                    className={`w-full p-3.5 rounded-xl border text-left transition-all flex gap-3 items-center ${
+                      slipType === 'standard'
+                        ? 'border-[#66df75] bg-[#66df75]/10'
+                        : 'border-white/10 bg-white/5 hover:border-white/20'
                     }`}
                   >
-                    <div className={`p-3 rounded-full ${slipType === 'standard' ? 'bg-teal-100 text-teal-600' : 'bg-gray-100 text-gray-500'}`}>
-                      <FileText size={24} />
+                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${slipType === 'standard' ? 'bg-[#66df75]/20 text-[#66df75]' : 'bg-white/5 text-[#e1e3e4]/60'}`}>
+                      <FileText size={20} />
                     </div>
-                    <div className="flex-1">
-                      <h3 className="font-bold text-gray-900 text-sm">Standard Slip PDF</h3>
-                      <p className="text-xs text-gray-500 mt-0.5">Regular black & white NIMC paper format.</p>
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-bold text-white text-sm">Standard Slip PDF</h3>
+                      <p className="text-xs text-[#e1e3e4]/55 mt-0.5">Regular NIMC paper format.</p>
                     </div>
-                    <div className="text-right">
-                      <span className="font-black text-teal-600">₦{pricing.standard}</span>
-                    </div>
+                    <span className="font-black text-[#66df75] text-sm shrink-0">₦{pricing.standard}</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setSlipType('premium')}
-                    className={`w-full p-4 rounded-2xl border-2 text-left transition-all flex gap-4 items-center ${
-                      slipType === 'premium' 
-                        ? 'border-teal-500 bg-teal-50 shadow-sm' 
-                        : 'border-gray-200 bg-white hover:border-teal-200'
+                    className={`w-full p-3.5 rounded-xl border text-left transition-all flex gap-3 items-center ${
+                      slipType === 'premium'
+                        ? 'border-[#66df75] bg-[#66df75]/10'
+                        : 'border-white/10 bg-white/5 hover:border-white/20'
                     }`}
                   >
-                    <div className={`p-3 rounded-full ${slipType === 'premium' ? 'bg-teal-100 text-teal-600' : 'bg-gray-100 text-gray-500'}`}>
-                      <CreditCard size={24} />
+                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${slipType === 'premium' ? 'bg-[#66df75]/20 text-[#66df75]' : 'bg-white/5 text-[#e1e3e4]/60'}`}>
+                      <CreditCard size={20} />
                     </div>
-                    <div className="flex-1">
-                      <h3 className="font-bold text-gray-900 text-sm">Premium ID Card PDF</h3>
-                      <p className="text-xs text-gray-500 mt-0.5">Colored, cropped, and ready to print on plastic.</p>
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-bold text-white text-sm">Premium ID Card PDF</h3>
+                      <p className="text-xs text-[#e1e3e4]/55 mt-0.5">Colored, cropped & ready to print.</p>
                     </div>
-                    <div className="text-right">
-                      <span className="font-black text-teal-600">₦{pricing.premium}</span>
-                    </div>
+                    <span className="font-black text-[#66df75] text-sm shrink-0">₦{pricing.premium}</span>
                   </button>
                 </div>
               </div>
 
-              {/* NIN Number Input */}
               <div>
-                <label className="block text-sm font-bold text-gray-700 mb-2">11-Digit NIN Number</label>
+                <label className="block text-[10px] font-black text-[#66df75] uppercase tracking-[0.18em] mb-1.5">
+                  11-Digit NIN Number
+                </label>
                 <div className="relative">
-                  <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                    <Fingerprint size={20} className="text-gray-400" />
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                    <Fingerprint size={18} className="text-[#e1e3e4]/40" />
                   </div>
-                  <input 
-                    type="text" 
-                    placeholder="Enter NIN (e.g., 12345678901)"
+                  <input
+                    type="text"
+                    placeholder="Enter 11-digit NIN"
                     value={ninNumber}
                     onChange={(e) => setNinNumber(e.target.value.replace(/\D/g, ''))}
                     maxLength={11}
                     required
-                    className="w-full pl-11 pr-4 py-4 bg-gray-50 border border-gray-200 rounded-xl text-lg text-gray-900 font-bold focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white transition-all tracking-widest"
+                    className="w-full pl-10 pr-4 py-3.5 bg-white/5 border border-white/10 rounded-xl text-base text-white font-bold font-mono focus:outline-none focus:ring-2 focus:ring-[#66df75]/50 transition-all tracking-widest"
                   />
                 </div>
                 {ninNumber.length > 0 && ninNumber.length < 11 && (
-                  <p className="text-xs text-red-500 mt-2 font-medium">NIN must be exactly 11 digits.</p>
+                  <p className="text-xs text-red-400 mt-1.5 font-medium">NIN must be exactly 11 digits.</p>
                 )}
               </div>
 
-              {/* Warning Notice */}
-              <div className="bg-blue-50 p-4 rounded-xl flex gap-3 border border-blue-100">
-                <AlertCircle size={20} className="text-blue-500 flex-shrink-0 mt-0.5" />
-                <p className="text-xs text-blue-800 leading-relaxed font-medium">
-                  This is a manual service. Your slip will be processed by our admin and available for download within <strong className="font-bold">10 to 30 minutes</strong>.
+              <div className="glass-card p-3.5 flex gap-3 border-sky-500/20">
+                <AlertCircle size={18} className="text-sky-400 shrink-0 mt-0.5" />
+                <p className="text-xs text-[#e1e3e4]/75 leading-relaxed">
+                  Manual service — processed by our team within <strong className="text-white">10 to 30 minutes</strong>.
                 </p>
               </div>
 
-              {/* Action Button */}
-              <div className="pt-2">
-                <button 
-                  type="submit"
-                  disabled={ninNumber.length !== 11 || !user || currentPrice > user.balance}
-                  className="w-full bg-teal-600 hover:bg-teal-700 disabled:bg-teal-300 text-white font-bold py-4 rounded-xl shadow-md transition-all flex justify-center items-center"
-                >
-                  {(!user || currentPrice > user.balance) ? 'Insufficient Funds' : `Pay ₦${currentPrice.toLocaleString()}`}
-                </button>
-              </div>
+              <button
+                type="submit"
+                disabled={ninNumber.length !== 11 || !user || currentPrice > user.balance}
+                className="w-full btn-primary py-3.5 disabled:opacity-40 text-xs font-black uppercase tracking-widest"
+              >
+                {!user || currentPrice > user.balance ? 'Insufficient Funds' : `Pay ₦${currentPrice.toLocaleString()}`}
+              </button>
             </form>
           </div>
         )}
 
-        {/* STEP 2: PIN VERIFICATION */}
+        {/* STEP 2 */}
         {step === 'pin' && (
-          <div className="p-6 flex flex-col items-center animate-in slide-in-from-bottom-8 duration-300">
-            <div className="w-16 h-16 bg-teal-50 text-teal-600 rounded-full flex items-center justify-center mb-6">
-              <Lock size={32} />
+          <div className="glass-panel p-6 flex flex-col items-center animate-in slide-in-from-bottom-8 duration-300">
+            <div className="w-14 h-14 bg-[#66df75]/15 text-[#66df75] rounded-2xl flex items-center justify-center mb-5">
+              <Lock size={26} />
             </div>
-            <h2 className="text-xl font-bold text-gray-900 mb-2">Confirm Payment</h2>
-            <p className="text-sm text-gray-500 text-center mb-8 px-4">
-              You are paying <strong className="text-gray-800">₦{currentPrice.toLocaleString()}</strong> to process NIN <strong className="text-gray-800">{ninNumber}</strong>.
+            <h2 className="text-lg font-black text-white mb-1.5">Confirm Payment</h2>
+            <p className="text-xs text-[#e1e3e4]/60 text-center mb-6">
+              Paying <strong className="text-white">₦{currentPrice.toLocaleString()}</strong> for NIN <strong className="text-white">{ninNumber}</strong>.
             </p>
 
-            <PinInput 
-              pin={transactionPin} 
-              setPin={setTransactionPin} 
+            <PinInput
+              pin={transactionPin}
+              setPin={setTransactionPin}
               onComplete={handlePinSubmit}
               disabled={isProcessing}
             />
 
-            <button 
+            <button
               onClick={handlePinSubmit}
               disabled={isProcessing || transactionPin.join('').length !== 4}
-              className="w-full bg-teal-600 hover:bg-teal-700 disabled:bg-teal-400 text-white font-bold py-4 rounded-xl shadow-md transition-all flex justify-center items-center gap-2"
+              className="w-full btn-primary py-3.5 mt-4 disabled:opacity-40 text-xs font-black uppercase tracking-widest"
             >
-              {isProcessing ? (
-                <><svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Processing...</>
-              ) : (
-                'Confirm & Pay'
-              )}
+              {isProcessing ? 'Processing...' : 'Confirm & Pay'}
             </button>
           </div>
         )}
 
-        {/* STEP 3: SUCCESS / PENDING ADMIN */}
+        {/* STEP 3 */}
         {step === 'success' && (
-          <div className="p-6 flex flex-col items-center animate-in zoom-in-95 duration-500 pt-8">
-            <div className="w-20 h-20 bg-orange-100 text-orange-500 rounded-full flex items-center justify-center mb-4 relative">
-              <span className="absolute animate-ping inline-flex h-full w-full rounded-full bg-orange-400 opacity-20"></span>
-              <Clock size={40} />
+          <div className="glass-panel p-6 flex flex-col items-center text-center animate-in zoom-in-95 duration-500">
+            <div className="w-16 h-16 bg-amber-500/15 text-amber-400 rounded-2xl flex items-center justify-center mb-4">
+              <Clock size={30} />
             </div>
-            <h2 className="text-2xl font-bold text-gray-900 mb-2">Request Submitted!</h2>
-            <p className="text-sm text-gray-500 mb-8 text-center max-w-[280px]">
-              Your payment of <strong>₦{currentPrice.toLocaleString()}</strong> was successful. Our admin is currently processing your NIN slip.
+            <h2 className="text-xl font-black text-white mb-1">Request Submitted!</h2>
+            <p className="text-xs text-[#e1e3e4]/60 mb-6 max-w-[270px]">
+              Payment of <strong className="text-white">₦{currentPrice.toLocaleString()}</strong> received. Your NIN slip is being processed.
             </p>
 
-            <div className="w-full bg-gray-50 rounded-2xl p-5 mb-6 text-left border border-gray-200 shadow-sm space-y-4">
-              <div className="flex justify-between items-center text-sm">
-                <span className="text-gray-500 font-medium">Service</span>
-                <span className="font-bold text-gray-900">{slipType === 'standard' ? 'Standard Slip' : 'Premium ID Card'}</span>
+            <div className="w-full glass-card p-4 mb-5 text-left space-y-3 text-xs">
+              <div className="flex justify-between items-center">
+                <span className="text-[#e1e3e4]/50">Service</span>
+                <span className="font-bold text-white">{slipType === 'standard' ? 'Standard Slip' : 'Premium ID Card'}</span>
               </div>
-              <div className="flex justify-between items-center text-sm">
-                <span className="text-gray-500 font-medium">NIN Number</span>
-                <span className="font-bold text-gray-900 tracking-widest">{ninNumber}</span>
+              <div className="flex justify-between items-center">
+                <span className="text-[#e1e3e4]/50">NIN Number</span>
+                <span className="font-bold font-mono text-white tracking-wider">{ninNumber}</span>
               </div>
-              <div className="flex justify-between items-center text-sm">
-                <span className="text-gray-500 font-medium">Status</span>
-                <span className="font-bold text-orange-600 flex items-center gap-1">
-                  <Clock size={14} /> Pending Processing
+              <div className="flex justify-between items-center">
+                <span className="text-[#e1e3e4]/50">Status</span>
+                <span className="font-bold text-amber-400 flex items-center gap-1">
+                  <Clock size={12} /> Processing
                 </span>
               </div>
             </div>
 
-            <div className="w-full bg-teal-50 border border-teal-100 rounded-xl p-4 mb-6 flex flex-col items-center justify-center text-center">
-               <Download size={24} className="text-teal-500 mb-2 opacity-50" />
-               <p className="text-xs text-teal-800 font-medium">
-                 You will receive a notification here when your PDF is ready for download. You can also check your <strong>Transaction History</strong>.
-               </p>
+            <div className="w-full glass-card p-4 mb-5 flex flex-col items-center text-center border-[#66df75]/20">
+              <Download size={20} className="text-[#66df75] mb-1.5" />
+              <p className="text-xs text-[#e1e3e4]/75">
+                You'll be notified once your PDF is ready in <strong className="text-white">Transaction History</strong>.
+              </p>
             </div>
 
-            <button 
-              onClick={() => { setStep('form'); setNinNumber(''); setTransactionPin(['','','','']); onBack(); }}
-              className="w-full bg-gray-900 hover:bg-black text-white font-bold py-4 rounded-xl shadow-md transition-all"
+            <button
+              onClick={() => {
+                setStep('form');
+                setNinNumber('');
+                setTransactionPin(['', '', '', '']);
+                onBack();
+              }}
+              className="w-full btn-primary py-3.5 text-xs font-black uppercase tracking-widest"
             >
               Return to Dashboard
             </button>
           </div>
         )}
-
       </div>
     </div>
   );

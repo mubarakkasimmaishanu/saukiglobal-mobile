@@ -291,7 +291,7 @@ export default function ExamPins({ onBack, onFund }: ExamPinsProps) {
 
   return (
     <div className="min-h-screen bg-[#111415] text-[#e1e3e4] font-sans mesh-gradient relative overflow-x-hidden selection:bg-[#66df75] selection:text-[#111415]">
-      <div className="max-w-md mx-auto relative px-5 pb-16 pt-3">
+      <div className="mobile-shell relative pb-16 pt-2">
         
         {/* HEADER: SaukiGlobal Brand Theme */}
         <header className="py-4 flex items-center justify-between">

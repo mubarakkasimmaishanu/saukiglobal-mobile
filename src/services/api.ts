@@ -785,5 +785,22 @@ export const api = {
         pin: pin || ''
       })
     });
+  },
+
+  // Theme Config & Preference Sync (Dark Emerald Green <-> White Liquid Glass)
+  getThemeConfig: async (): Promise<ApiResponse> => {
+    return request('services.php?action=getThemeConfig', {
+      method: 'GET'
+    });
+  },
+
+  updateThemePreference: async (themePreference: 'dark_emerald' | 'white_liquid_glass'): Promise<ApiResponse> => {
+    if (!getApiKey()) {
+      return { success: true, message: 'Saved locally', data: { theme_preference: themePreference }, status: true };
+    }
+    return request('profile.php', {
+      method: 'POST',
+      body: JSON.stringify({ theme_preference: themePreference })
+    });
   }
 };

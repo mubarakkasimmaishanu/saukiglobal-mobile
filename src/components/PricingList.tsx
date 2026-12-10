@@ -119,7 +119,7 @@ export default function PricingList({ onBack }: PricingListProps) {
 
   return (
     <div className="min-h-screen bg-[#111415] text-[#e1e3e4] font-sans pb-24 relative overflow-x-hidden selection:bg-[#66df75] selection:text-[#111415]">
-      <div className="max-w-md mx-auto relative px-5 pt-4">
+      <div className="mobile-shell relative pt-2">
 
         {/* Header */}
         <header className="py-4 flex items-center justify-between">

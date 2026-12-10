@@ -28,10 +28,13 @@ import {
   Share2,
   X,
   ShieldCheck,
-  BookOpen
+  BookOpen,
+  Sun,
+  Moon
 } from 'lucide-react';
 import { useUser } from '../context/UserContext';
 import { useNavigation } from '../context/NavigationContext';
+import { useTheme } from '../context/ThemeContext';
 import { api } from '../services/api';
 import { Transaction } from '../types';
 import TransactionTable from './TransactionTable';
@@ -93,6 +96,7 @@ interface UserDashboardProps {
 export default function UserDashboard({ onNavigate }: UserDashboardProps) {
   const { user, refreshUser } = useUser();
   const { registerBackHandler } = useNavigation();
+  const { isLiquidGlass, allowThemeSwitch, toggleTheme } = useTheme();
   const [showBalance, setShowBalance] = useState(true);
   const [recentTransactions, setRecentTransactions] = useState<Transaction[]>([]);
   const [virtualAccounts, setVirtualAccounts] = useState<any[]>([]);
@@ -340,16 +344,16 @@ export default function UserDashboard({ onNavigate }: UserDashboardProps) {
   const ServiceButton = ({ icon: Icon, image, title, onClick }: { icon?: any, image?: string, title: string, onClick: () => void, key?: any }) => (
     <button 
       onClick={onClick}
-      className="flex flex-col items-center gap-3 group transition-all"
+      className="flex flex-col items-center gap-2 group transition-all"
     >
-      <div className="w-16 h-16 glass-card flex items-center justify-center group-hover:bg-[#66df75]/10 group-active:scale-95 group-hover:border-[#66df75]/30 transition-all duration-300 shadow-lg overflow-hidden p-3.5">
+      <div className="w-14 h-14 sm:w-16 sm:h-16 glass-card rounded-2xl flex items-center justify-center group-hover:bg-[#66df75]/10 group-active:scale-95 group-hover:border-[#66df75]/30 transition-all duration-200 shadow-md overflow-hidden p-3">
         {image ? (
-          <img src={image} alt={title} className="w-full h-full object-contain rounded-xl filter brightness-90 group-hover:brightness-100 transition-all" />
+          <img src={image} alt={title} className="w-full h-full object-contain rounded-xl filter brightness-95 group-hover:brightness-100 transition-all" />
         ) : (
-          Icon && <Icon size={28} className="text-[#e1e3e4] group-hover:text-[#66df75] transition-colors" />
+          Icon && <Icon size={24} className="text-[#e1e3e4] group-hover:text-[#66df75] transition-colors" />
         )}
       </div>
-      <span className="text-[10px] font-bold text-[#e1e3e4]/70 uppercase tracking-wider group-hover:text-[#66df75]">
+      <span className="text-[10px] font-bold text-[#e1e3e4]/75 uppercase tracking-wider group-hover:text-[#66df75] text-center leading-tight">
         {title}
       </span>
     </button>
@@ -382,7 +386,7 @@ export default function UserDashboard({ onNavigate }: UserDashboardProps) {
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
-      className="min-h-screen bg-[#111415] text-[#e1e3e4] font-sans mesh-gradient pb-24 relative overflow-x-hidden"
+      className="min-h-screen bg-[#111415] text-[#e1e3e4] font-sans mesh-gradient pb-32 relative overflow-x-hidden"
     >
       {/* Pull-to-refresh spinner */}
       {pullDistance > 0 && (
@@ -404,18 +408,28 @@ export default function UserDashboard({ onNavigate }: UserDashboardProps) {
         </div>
       )}
 
-      <div className="max-w-md mx-auto relative px-6">
+      <div className="mobile-shell relative">
         
         {/* Header */}
-        <header className="py-8 flex justify-between items-center">
-          <div className="flex items-center gap-3">
-            <img src="/saukilogo.png" alt="SaukiGlobal Logo" className="w-12 h-12 object-contain drop-shadow-[0_0_15px_rgba(102,223,117,0.3)]" />
-            <div>
-              <p className="text-[10px] text-[#66df75] font-black uppercase tracking-[0.2em]">{greeting}</p>
-              <h1 className="text-base font-bold text-white tracking-tight">{user?.firstName || 'User'}</h1>
+        <header className="pt-5 pb-4 safe-top flex justify-between items-center">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <img src="/saukilogo.png" alt="SaukiGlobal Logo" className="w-10 h-10 object-contain drop-shadow-[0_0_15px_rgba(102,223,117,0.3)] shrink-0" />
+            <div className="min-w-0">
+              <p className="text-[10px] text-[#66df75] font-black uppercase tracking-[0.18em]">{greeting}</p>
+              <h1 className="text-base font-bold text-white tracking-tight truncate">{user?.firstName || 'User'}</h1>
             </div>
           </div>
           <div className="flex items-center gap-2">
+            {allowThemeSwitch && (
+              <button
+                onClick={toggleTheme}
+                className="p-2.5 rounded-xl bg-white/5 border border-white/10 text-[#66df75] hover:bg-white/10 active:scale-95 transition-all"
+                title={isLiquidGlass ? 'Switch to Dark Emerald Green' : 'Switch to White Liquid Glass'}
+                aria-label="Toggle Theme"
+              >
+                {isLiquidGlass ? <Moon size={18} /> : <Sun size={18} />}
+              </button>
+            )}
             <button
               onClick={() => triggerRefresh(false)}
               disabled={isRefreshing}
@@ -439,7 +453,7 @@ export default function UserDashboard({ onNavigate }: UserDashboardProps) {
         </header>
  
         {/* Balance Card */}
-        <div className="card-mesh rounded-3xl p-4 sm:p-5 mb-4 relative overflow-hidden shadow-xl border border-white/5">
+        <div className="card-mesh rounded-2xl p-4 sm:p-5 mb-5 relative overflow-hidden shadow-xl border border-white/5">
           <div className="absolute top-3 right-3">
             <span className="text-[9px] font-black bg-[#66df75]/20 text-[#66df75] px-2.5 py-0.5 rounded-full border border-[#66df75]/30 uppercase tracking-widest">
               {user.tier || (user.isReseller ? 'Reseller' : 'Member')}
@@ -488,13 +502,13 @@ export default function UserDashboard({ onNavigate }: UserDashboardProps) {
         </div>
 
         {/* Services Grid */}
-        <section className="mb-8">
-          <div className="flex justify-between items-center mb-6">
-            <h3 className="text-xs font-black uppercase tracking-[0.2em] text-[#66df75]">Ecosystem Services</h3>
+        <section className="mb-6">
+          <div className="flex justify-between items-center mb-4">
+            <h3 className="text-xs font-black uppercase tracking-[0.18em] text-[#66df75]">Ecosystem Services</h3>
             <span className="w-12 h-[1px] bg-[#66df75]/30"></span>
           </div>
           
-          <div className="grid grid-cols-4 gap-y-8 gap-x-4">
+          <div className="grid grid-cols-4 gap-y-5 gap-x-2.5 sm:gap-x-3.5">
             {servicesConfig
               .filter(s => s.visible)
               .map(s => (
@@ -506,7 +520,7 @@ export default function UserDashboard({ onNavigate }: UserDashboardProps) {
 
         {/* Reseller Banner (Prompts Non-Reseller Users) */}
         {!user.isReseller && (
-          <div className="mb-8 p-5 rounded-3xl bg-gradient-to-r from-emerald-950 via-[#111415] to-black border border-[#66df75]/30 relative overflow-hidden shadow-xl flex items-center justify-between gap-4">
+          <div className="mb-6 p-4 rounded-2xl bg-gradient-to-r from-emerald-950 via-[#111415] to-black border border-[#66df75]/30 relative overflow-hidden shadow-xl flex items-center justify-between gap-3">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
                 <span className="px-2 py-0.5 rounded-full bg-[#66df75]/20 text-[#66df75] text-[9px] font-black uppercase tracking-widest border border-[#66df75]/30">
@@ -526,42 +540,40 @@ export default function UserDashboard({ onNavigate }: UserDashboardProps) {
         )}
 
         {/* Recent Transactions */}
-        <section>
-          <div className="flex justify-between items-center mb-6">
-            <h3 className="text-xs font-black uppercase tracking-[0.2em] text-[#66df75]">Recent Activity</h3>
+        <section className="mb-4">
+          <div className="flex justify-between items-center mb-3.5">
+            <h3 className="text-xs font-black uppercase tracking-[0.18em] text-[#66df75]">Recent Activity</h3>
             <button 
               onClick={() => onNavigate('history')}
-              className="text-[10px] font-bold uppercase tracking-widest text-[#e1e3e4]/40 hover:text-[#66df75] transition-colors"
+              className="text-[10px] font-bold uppercase tracking-widest text-[#e1e3e4]/50 hover:text-[#66df75] transition-colors"
             >
               See All
             </button>
           </div>
 
-          <div className="space-y-4">
-            <TransactionTable 
-              transactions={recentTransactions} 
-              isLoading={isLoading} 
-              onRowClick={setSelectedTx}
-            />
-          </div>
+          <TransactionTable 
+            transactions={recentTransactions} 
+            isLoading={isLoading} 
+            onRowClick={setSelectedTx}
+          />
         </section>
 
         {/* Navbar */}
-        <nav className="fixed bottom-6 left-6 right-6 h-18 glass-panel flex justify-around items-center px-4 shadow-[0_20px_50px_rgba(0,0,0,0.5)] z-50">
-          <button onClick={() => onNavigate('dashboard')} className="flex flex-col items-center gap-1.5 group">
-            <Home size={22} className="text-[#66df75]" />
+        <nav className="fixed bottom-3 left-3.5 right-3.5 max-w-[448px] mx-auto h-16 glass-panel flex justify-around items-center px-3 shadow-[0_14px_36px_rgba(0,0,0,0.45)] z-50">
+          <button onClick={() => onNavigate('dashboard')} className="flex flex-col items-center gap-1 group">
+            <Home size={20} className="text-[#66df75]" />
             <span className="text-[8px] font-black text-[#66df75] uppercase tracking-widest">Home</span>
           </button>
-          <button onClick={() => onNavigate('history')} className="flex flex-col items-center gap-1.5 group text-[#e1e3e4]/40 hover:text-[#66df75] transition-all">
-            <History size={22} />
+          <button onClick={() => onNavigate('history')} className="flex flex-col items-center gap-1 group text-[#e1e3e4]/45 hover:text-[#66df75] transition-all">
+            <History size={20} />
             <span className="text-[8px] font-black uppercase tracking-widest">History</span>
           </button>
-          <button onClick={() => onNavigate('support')} className="flex flex-col items-center gap-1.5 group text-[#e1e3e4]/40 hover:text-[#66df75] transition-all">
-            <MessageSquare size={22} />
+          <button onClick={() => onNavigate('support')} className="flex flex-col items-center gap-1 group text-[#e1e3e4]/45 hover:text-[#66df75] transition-all">
+            <MessageSquare size={20} />
             <span className="text-[8px] font-black uppercase tracking-widest">Support</span>
           </button>
-          <button onClick={() => onNavigate('profile')} className="flex flex-col items-center gap-1.5 group text-[#e1e3e4]/40 hover:text-[#66df75] transition-all">
-            <UserIcon size={22} />
+          <button onClick={() => onNavigate('profile')} className="flex flex-col items-center gap-1 group text-[#e1e3e4]/45 hover:text-[#66df75] transition-all">
+            <UserIcon size={20} />
             <span className="text-[8px] font-black uppercase tracking-widest">Profile</span>
           </button>
         </nav>
@@ -657,10 +669,10 @@ export default function UserDashboard({ onNavigate }: UserDashboardProps) {
 
       {/* Receipt Modal */}
       {selectedTx && (
-        <div className="fixed inset-0 z-[100] flex items-end justify-center px-6 pb-12 animate-in fade-in duration-300">
+        <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center px-3.5 pb-4 sm:pb-6 animate-in fade-in duration-300">
           <div className="absolute inset-0 bg-[#111415]/80 backdrop-blur-md" onClick={() => setSelectedTx(null)}></div>
           
-          <div className={`w-full max-w-sm glass-panel p-8 relative overflow-hidden animate-in slide-in-from-bottom-8 duration-500 z-[110] ${selectedTx.status === 'Failed' ? 'border-red-500/20' : 'border-emerald-500/20'}`}>
+          <div className={`w-full max-w-[440px] glass-panel p-5 sm:p-6 max-h-[90vh] overflow-y-auto relative animate-in slide-in-from-bottom-8 duration-500 z-[110] ${selectedTx.status === 'Failed' ? 'border-red-500/20' : 'border-emerald-500/20'}`}>
             <div className={`absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent ${selectedTx.status === 'Failed' ? 'via-[#ef4444]' : 'via-[#66df75]'} to-transparent`}></div>
             
             <div className="flex justify-between items-center mb-10">

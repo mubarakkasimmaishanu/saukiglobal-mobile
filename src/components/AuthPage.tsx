@@ -216,84 +216,134 @@ export default function AuthPage({ initialMode = 'login', onBack, onSuccess }: A
   };
 
   return (
-    <div className="min-h-screen bg-[#080d09] text-[#e1e3e4] font-sans flex flex-col justify-center py-12 px-6 relative overflow-hidden">
+    <div className="min-h-screen bg-[#080d09] text-[#e1e3e4] font-sans mesh-gradient flex flex-col relative overflow-x-hidden">
       
       {/* Emerald core background glow */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[80%] bg-[radial-gradient(circle,rgba(102,223,117,0.06)_0%,transparent_60%)] pointer-events-none z-0"></div>
+      <div className="fixed top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[70%] bg-[radial-gradient(circle,rgba(102,223,117,0.08)_0%,transparent_60%)] pointer-events-none z-0"></div>
 
-      {/* Back Navigation */}
-      <button
-        onClick={() => {
-          if (mode === 'forgot' || mode === 'verify_otp' || mode === 'reset_password') {
-            setMode('login');
-            setError(null);
-            setInfoMessage(null);
-          } else {
-            onBack();
-          }
-        }}
-        className="absolute top-8 left-8 flex items-center gap-2 text-[#e1e3e4]/40 hover:text-[#66df75] font-black transition-all group z-10"
-      >
-        <ChevronLeft size={20} className="group-hover:-translate-x-1 transition-transform" />
-        <span className="text-xs uppercase tracking-widest">Back</span>
-      </button>
+      {/* Native Mobile Top Bar */}
+      <header className="mobile-shell safe-top pt-4 pb-2 flex items-center justify-between relative z-10">
+        <button
+          type="button"
+          onClick={() => {
+            if (mode === 'forgot' || mode === 'verify_otp' || mode === 'reset_password') {
+              setMode('login');
+              setError(null);
+              setInfoMessage(null);
+            } else {
+              onBack();
+            }
+          }}
+          className="w-9 h-9 glass-panel flex items-center justify-center text-[#e1e3e4] hover:text-[#66df75] active:scale-95 transition-all"
+          aria-label="Go back"
+        >
+          <ChevronLeft size={20} />
+        </button>
 
-      {/* Clean Header */}
-      <div className="text-center mb-8 animate-in fade-in slide-in-from-bottom-4 duration-700 relative z-10">
-        <h2 className="text-3xl font-black text-white tracking-tighter">
-          {mode === 'login' && 'Sign In'}
-          {mode === 'signup' && 'Create Account'}
-          {mode === 'forgot' && 'Reset Password'}
-          {mode === 'verify_otp' && 'Verify OTP'}
-          {mode === 'reset_password' && 'New Password'}
-        </h2>
-      </div>
+        <div className="flex items-center gap-2">
+          <img src="/saukilogo.png" alt="SaukiGlobal" className="w-7 h-7 object-contain" />
+          <span className="text-sm font-black text-white tracking-tight">SaukiGlobal</span>
+        </div>
 
-      <div className="max-w-md mx-auto w-full animate-in zoom-in-95 duration-500 relative z-10">
-        <div className="bg-[#0b120c]/60 backdrop-blur-xl border border-white/5 p-8 rounded-3xl shadow-2xl relative">
-          
+        <div className="w-9 h-9"></div>
+      </header>
+
+      {/* Main Auth Shell */}
+      <div className="mobile-shell flex-1 flex flex-col justify-center py-4 pb-10 relative z-10">
+        {/* Heading */}
+        <div className="mb-5 px-1">
+          <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+            {mode === 'login' && 'Welcome Back'}
+            {mode === 'signup' && 'Create Account'}
+            {mode === 'forgot' && 'Reset Password'}
+            {mode === 'verify_otp' && 'Verify OTP'}
+            {mode === 'reset_password' && 'Set New Password'}
+          </h2>
+          <p className="text-xs text-[#e1e3e4]/55 font-medium mt-1">
+            {mode === 'login' && 'Sign in to access your wallet and VTU services'}
+            {mode === 'signup' && 'Join SaukiGlobal in seconds — automated & secure'}
+            {mode === 'forgot' && 'Enter your email to receive a 4-digit reset code'}
+            {mode === 'verify_otp' && 'Check your inbox and enter the 4-digit verification code'}
+            {mode === 'reset_password' && 'Choose a strong password for your account'}
+          </p>
+        </div>
+
+        <div className="w-full glass-panel p-5 sm:p-6 shadow-2xl border border-white/10 relative">
+          {/* Segmented Mode Switcher for Sign In / Create Account */}
+          {(mode === 'login' || mode === 'signup') && (
+            <div className="flex p-1 bg-white/5 border border-white/10 rounded-xl mb-5">
+              <button
+                type="button"
+                onClick={() => { setMode('login'); setError(null); setInfoMessage(null); }}
+                className={`flex-1 py-2.5 text-xs font-black uppercase tracking-wider rounded-lg transition-all ${
+                  mode === 'login' ? 'bg-[#66df75] text-[#111415] shadow-md' : 'text-[#e1e3e4]/60 hover:text-white'
+                }`}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                onClick={() => { setMode('signup'); setError(null); setInfoMessage(null); }}
+                className={`flex-1 py-2.5 text-xs font-black uppercase tracking-wider rounded-lg transition-all ${
+                  mode === 'signup' ? 'bg-[#66df75] text-[#111415] shadow-md' : 'text-[#e1e3e4]/60 hover:text-white'
+                }`}
+              >
+                Create Account
+              </button>
+            </div>
+          )}
+
           {error && (
-            <div className="mb-6 p-4 bg-red-950/20 border border-red-500/20 text-red-400 text-xs font-semibold rounded-xl animate-in shake duration-300">
+            <div className="mb-5 p-3.5 bg-red-950/20 border border-red-500/25 text-red-400 text-xs font-semibold rounded-xl animate-in shake duration-300">
               {error}
             </div>
           )}
 
           {infoMessage && (
-            <div className="mb-6 p-4 bg-blue-950/20 border border-blue-500/20 text-blue-400 text-xs font-semibold rounded-xl">
+            <div className="mb-5 p-3.5 bg-blue-950/20 border border-blue-500/25 text-blue-400 text-xs font-semibold rounded-xl">
               {infoMessage}
             </div>
           )}
 
           {/* LOGIN MODULE */}
           {mode === 'login' && (
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <label className="block text-[10px] font-black text-[#66df75] uppercase tracking-[0.2em] mb-2">Email Address</label>
+                <label className="block text-[10px] font-black text-[#66df75] uppercase tracking-[0.18em] mb-1.5">Email Address</label>
                 <input
                   type="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full px-4 py-4 bg-white/5 border border-white/10 rounded-2xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-[#66df75]/50 focus:bg-white/10 transition-all placeholder:text-white/20"
+                  className="w-full px-4 py-3.5 bg-white/5 border border-white/10 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-[#66df75]/50 focus:bg-white/10 transition-all placeholder:text-white/25"
                   placeholder="you@example.com"
                 />
               </div>
 
               <div>
-                <label className="block text-[10px] font-black text-[#66df75] uppercase tracking-[0.2em] mb-2">Password</label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-[10px] font-black text-[#66df75] uppercase tracking-[0.18em]">Password</label>
+                  <button
+                    type="button"
+                    onClick={() => { setMode('forgot'); setError(null); setInfoMessage(null); }}
+                    className="text-[10px] font-bold text-[#66df75] hover:underline"
+                  >
+                    Forgot Password?
+                  </button>
+                </div>
                 <div className="relative">
                   <input
                     type={showPassword ? "text" : "password"}
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full pl-4 pr-12 py-4 bg-white/5 border border-white/10 rounded-2xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-[#66df75]/50 focus:bg-white/10 transition-all placeholder:text-white/20 tracking-wider"
+                    className="w-full pl-4 pr-11 py-3.5 bg-white/5 border border-white/10 rounded-xl text-sm text-white focus:outline-none focus:ring-2 focus:ring-[#66df75]/50 focus:bg-white/10 transition-all placeholder:text-white/25 tracking-wider"
                     placeholder="••••••••"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute inset-y-0 right-0 pr-4 flex items-center text-[#e1e3e4]/30 hover:text-[#66df75] transition-colors"
+                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-[#e1e3e4]/40 hover:text-[#66df75] transition-colors"
                   >
                     {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
@@ -303,20 +353,20 @@ export default function AuthPage({ initialMode = 'login', onBack, onSuccess }: A
               <button
                 type="submit"
                 disabled={isLoading || !email || !password}
-                className="w-full btn-primary py-4 mt-6 flex justify-center items-center gap-3 disabled:opacity-50 disabled:grayscale transition-all"
+                className="w-full btn-primary py-3.5 mt-2 flex justify-center items-center gap-3 disabled:opacity-50 disabled:grayscale transition-all"
               >
                 {isLoading ? (
                   <div className="w-5 h-5 border-2 border-[#111415] border-t-transparent rounded-full animate-spin"></div>
                 ) : (
-                  <span className="uppercase tracking-[0.1em] font-black">Sign In</span>
+                  <span className="uppercase tracking-[0.1em] font-black text-xs">Sign In</span>
                 )}
               </button>
             </form>
           )}
 
-          {/* SIGNUP MODULE */}
+          {/* SIGNUP MODULE (Full-page smooth scroll, no cramped inner scroll box) */}
           {mode === 'signup' && (
-            <form onSubmit={handleSubmit} className="space-y-5 max-h-[62vh] overflow-y-auto pr-2 scrollbar-thin">
+            <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="block text-[10px] font-black text-[#66df75] uppercase tracking-[0.2em] mb-2">Full Name</label>
                 <input
@@ -617,8 +667,8 @@ export default function AuthPage({ initialMode = 'login', onBack, onSuccess }: A
             </form>
           )}
 
-          <div className="mt-8 pt-8 border-t border-white/5 flex flex-col items-center gap-4">
-            <p className="text-xs text-[#e1e3e4]/50">
+          <div className="mt-6 pt-5 border-t border-white/10 flex flex-col items-center gap-3">
+            <p className="text-xs text-[#e1e3e4]/60">
               {mode === 'login' ? "Don't have an account?" : "Already have an account?"}
               <button
                 type="button"
@@ -629,26 +679,11 @@ export default function AuthPage({ initialMode = 'login', onBack, onSuccess }: A
                 }}
                 className="ml-2 text-[#66df75] font-bold hover:underline"
               >
-                {mode === 'login' ? 'Register Now' : 'Login Here'}
+                {mode === 'login' ? 'Register Now' : 'Sign In'}
               </button>
             </p>
           </div>
         </div>
-
-        {/* Footer Options */}
-        {mode === 'login' && (
-          <div className="mt-6 flex justify-center gap-8">
-            <button
-              onClick={() => setMode('forgot')}
-              className="text-[10px] font-black text-[#e1e3e4]/30 hover:text-[#66df75] uppercase tracking-widest transition-colors"
-            >
-              Forgot Password?
-            </button>
-            <button className="text-[10px] font-black text-[#e1e3e4]/30 hover:text-[#66df75] uppercase tracking-widest transition-colors">
-              Contact Support
-            </button>
-          </div>
-        )}
       </div>
     </div>
   );

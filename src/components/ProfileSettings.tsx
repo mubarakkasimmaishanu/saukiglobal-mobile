@@ -9,7 +9,10 @@ import {
   CheckCircle2,
   ChevronLeft,
   FileText,
-  Trash2
+  Trash2,
+  Sun,
+  Moon,
+  Sparkles
 } from 'lucide-react';
 import SecurityPassword from './profile/SecurityPassword';
 import TransactionPinSettings from './profile/TransactionPinSettings';
@@ -18,6 +21,7 @@ import PrivacyTerms from './PrivacyTerms';
 import DeveloperAttribution from './DeveloperAttribution';
 import { useUser } from '../context/UserContext';
 import { useNavigation } from '../context/NavigationContext';
+import { useTheme } from '../context/ThemeContext';
 
 interface ProfileSettingsProps {
   onBack: () => void;
@@ -33,6 +37,7 @@ type ProfileView = 'main' | 'personal' | 'password' | 'pin' | 'privacy' | 'terms
 export default function ProfileSettings({ onBack, onLogout, onViewPricing, onViewSupport, onNavigate, appConfig }: ProfileSettingsProps) {
   const { user, loading, logout } = useUser();
   const { registerBackHandler } = useNavigation();
+  const { theme, allowThemeSwitch, setTheme } = useTheme();
   const [currentView, setCurrentView] = useState<ProfileView>('main');
 
   useEffect(() => {
@@ -128,10 +133,10 @@ export default function ProfileSettings({ onBack, onLogout, onViewPricing, onVie
 
   return (
     <div className="min-h-screen bg-[#111415] text-[#e1e3e4] font-sans pb-24 mesh-gradient">
-      <div className="max-w-md mx-auto relative px-6">
+      <div className="mobile-shell relative">
 
         {/* Header */}
-        <header className="py-8 flex justify-between items-center bg-transparent">
+        <header className="pt-5 pb-4 safe-top flex justify-between items-center bg-transparent">
           <div className="flex items-center gap-4">
             <button
               onClick={onBack}
@@ -227,6 +232,53 @@ export default function ProfileSettings({ onBack, onLogout, onViewPricing, onVie
         </div>
 
 
+
+        {/* Appearance / Theme Switcher */}
+        {allowThemeSwitch && (
+          <SettingsGroup title="Appearance">
+            <div className="p-4">
+              <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-3">
+                  <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
+                    <Sparkles size={18} />
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-bold text-white">App Theme</h4>
+                    <p className="text-xs text-[#e1e3e4]/40 mt-0.5 font-medium">
+                      Switch between Dark Emerald &amp; White Liquid Glass
+                    </p>
+                  </div>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setTheme('dark_emerald', true)}
+                  className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold border transition-all active:scale-95 ${
+                    theme === 'dark_emerald'
+                      ? 'bg-[#66df75] text-[#111415] border-[#66df75] shadow-md'
+                      : 'bg-white/5 text-white border-white/10 hover:bg-white/10'
+                  }`}
+                >
+                  <Moon size={14} />
+                  <span>Dark Emerald</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTheme('white_liquid_glass', true)}
+                  className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold border transition-all active:scale-95 ${
+                    theme === 'white_liquid_glass'
+                      ? 'bg-[#66df75] text-[#111415] border-[#66df75] shadow-md'
+                      : 'bg-white/5 text-white border-white/10 hover:bg-white/10'
+                  }`}
+                >
+                  <Sun size={14} />
+                  <span>Liquid Glass</span>
+                </button>
+              </div>
+            </div>
+          </SettingsGroup>
+        )}
 
         {/* Settings Groups */}
         <SettingsGroup title="Account settings">
