@@ -30,6 +30,7 @@ import { api } from '../services/api';
 import { Transaction } from '../types';
 import { useUser } from '../context/UserContext';
 import TransactionTable from './TransactionTable';
+import ServiceIcon from './ServiceIcon';
 import { shareReceiptAsImage, downloadReceiptImage } from '../services/receiptShare';
 
 interface TransactionHistoryProps {
@@ -218,10 +219,16 @@ export default function TransactionHistory({ onBack }: TransactionHistoryProps) 
               </div>
 
               <div className="text-center mb-10">
-                <div className="w-20 h-20 bg-[#111415] rounded-full border border-white/5 flex items-center justify-center mx-auto mb-6 shadow-2xl">
-                  {React.createElement(getIconForType(selectedTx.type), { size: 32, className: selectedTx.status === 'Failed' ? "text-[#ef4444]" : "text-[#66df75]" })}
+                <div className="flex items-center justify-center mx-auto mb-5">
+                  <ServiceIcon
+                    type={selectedTx.type}
+                    details={selectedTx.details}
+                    network={selectedTx.network}
+                    size="lg"
+                    className="shadow-xl"
+                  />
                 </div>
-                <p className="text-[10px] font-black text-[#e1e3e4]/30 uppercase tracking-[0.3em] mb-2">Total Amount</p>
+                <p className="text-[10px] font-black text-[#e1e3e4]/50 uppercase tracking-[0.3em] mb-2">Total Amount</p>
                 <h2 className="text-4xl font-black text-white tracking-tighter">₦{selectedTx.amount.toLocaleString()}</h2>
                 <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/5 mt-4 text-[10px] font-black uppercase tracking-widest ${getStatusColor(selectedTx.status)}`}>
                   <div className="w-1.5 h-1.5 rounded-full bg-current"></div>

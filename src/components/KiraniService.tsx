@@ -11,6 +11,7 @@ import {
 import { useUser } from '../context/UserContext';
 import { api } from '../services/api';
 import PinInput from './PinInput';
+import { ServiceSuccessIcon } from './ServiceIcon';
 
 interface KiraniServiceProps {
   onBack: () => void;
@@ -111,10 +112,10 @@ export default function KiraniService({ onBack }: KiraniServiceProps) {
             <ChevronLeft size={20} />
           </button>
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center p-1.5 overflow-hidden">
-              <img src="/icons/kirani icon.png" alt="Kirani Logo" className="w-full h-full object-contain" />
+            <div className="w-9 h-9 rounded-xl bg-white border border-emerald-900/10 shadow-sm flex items-center justify-center p-1 overflow-hidden">
+              <img src="/icons/kirani%20icon.png" alt="Kirani Logo" className="w-full h-full object-contain" />
             </div>
-            <h1 className="text-lg font-bold tracking-tight">Kirani eSIM</h1>
+            <h1 className="text-lg font-bold tracking-tight">Kirani Minutes</h1>
           </div>
         </header>
 
@@ -246,11 +247,11 @@ export default function KiraniService({ onBack }: KiraniServiceProps) {
         {step === 'success' && selectedPlan && (
           <div className="animate-in zoom-in-95 duration-500 pt-8">
             <div className="glass-panel p-8 text-center border-[#66df75]/20">
-              <div className="w-20 h-20 bg-[#66df75] text-[#111415] rounded-full flex items-center justify-center mx-auto mb-6">
-                <CheckCircle2 size={40} />
+              <div className="mb-6">
+                <ServiceSuccessIcon type="kirani" />
               </div>
               <h2 className="text-2xl font-black text-white mb-1">Purchase Successful</h2>
-              <p className="text-[10px] text-[#66df75] font-black uppercase tracking-[0.3em] mb-8">Kirani eSIM Order Completed</p>
+              <p className="text-[10px] text-[#66df75] font-black uppercase tracking-[0.3em] mb-8">Kirani Minutes Order Completed</p>
               <div className="space-y-4 text-left my-8 bg-white/5 p-6 rounded-2xl border border-white/5">
                 <div className="flex justify-between items-center py-2 border-b border-white/5">
                   <span className="text-[10px] font-bold text-[#e1e3e4]/40 uppercase">Plan</span>

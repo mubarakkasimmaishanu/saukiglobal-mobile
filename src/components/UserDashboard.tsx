@@ -38,6 +38,7 @@ import { useTheme } from '../context/ThemeContext';
 import { api } from '../services/api';
 import { Transaction } from '../types';
 import TransactionTable from './TransactionTable';
+import ServiceIcon from './ServiceIcon';
 import { shareReceiptAsImage, downloadReceiptImage } from '../services/receiptShare';
 
 const cleanErrorMessage = (details: string): string => {
@@ -334,26 +335,24 @@ export default function UserDashboard({ onNavigate }: UserDashboardProps) {
   if (!user) return (
     <div className="min-h-screen bg-[#111415] flex items-center justify-center">
       <div className="animate-pulse flex flex-col items-center gap-6">
-        <img src="/saukilogo.png" alt="SaukiGlobal Logo" className="w-20 h-20 object-contain drop-shadow-[0_0_20px_rgba(102,223,117,0.3)]" />
+        <div className="w-20 h-20 rounded-3xl overflow-hidden bg-[#051a10] p-2.5 shadow-xl ring-1 ring-emerald-500/30 flex items-center justify-center">
+          <img src="/saukilogo.png" alt="SaukiGlobal Logo" className="w-full h-full object-contain rounded-2xl" />
+        </div>
         <div className="w-8 h-8 border-4 border-[#66df75] border-t-transparent rounded-full animate-spin"></div>
         <p className="text-[#66df75] font-black tracking-widest text-xs uppercase">Loading SaukiGlobal...</p>
       </div>
     </div>
   );
 
-  const ServiceButton = ({ icon: Icon, image, title, onClick }: { icon?: any, image?: string, title: string, onClick: () => void, key?: any }) => (
+  const ServiceButton = ({ id, title, onClick }: { id: string, title: string, onClick: () => void, key?: any }) => (
     <button 
       onClick={onClick}
       className="flex flex-col items-center gap-2 group transition-all"
     >
-      <div className="w-14 h-14 sm:w-16 sm:h-16 glass-card rounded-2xl flex items-center justify-center group-hover:bg-[#66df75]/10 group-active:scale-95 group-hover:border-[#66df75]/30 transition-all duration-200 shadow-md overflow-hidden p-3">
-        {image ? (
-          <img src={image} alt={title} className="w-full h-full object-contain rounded-xl filter brightness-95 group-hover:brightness-100 transition-all" />
-        ) : (
-          Icon && <Icon size={24} className="text-[#e1e3e4] group-hover:text-[#66df75] transition-colors" />
-        )}
+      <div className="w-14 h-14 sm:w-16 sm:h-16 glass-card rounded-2xl flex items-center justify-center group-hover:bg-[#66df75]/10 group-active:scale-95 group-hover:border-[#66df75]/30 transition-all duration-200 shadow-md overflow-hidden p-2">
+        <ServiceIcon type={id} size="md" className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl" />
       </div>
-      <span className="text-[10px] font-bold text-[#e1e3e4]/75 uppercase tracking-wider group-hover:text-[#66df75] text-center leading-tight">
+      <span className="text-[10px] font-extrabold text-[#e1e3e4]/90 uppercase tracking-wider group-hover:text-[#66df75] text-center leading-tight">
         {title}
       </span>
     </button>
@@ -413,7 +412,9 @@ export default function UserDashboard({ onNavigate }: UserDashboardProps) {
         {/* Header */}
         <header className="pt-5 pb-4 safe-top flex justify-between items-center">
           <div className="flex items-center gap-2.5 min-w-0">
-            <img src="/saukilogo.png" alt="SaukiGlobal Logo" className="w-10 h-10 object-contain drop-shadow-[0_0_15px_rgba(102,223,117,0.3)] shrink-0" />
+            <div className="w-10 h-10 rounded-2xl overflow-hidden bg-[#051a10] p-1 shadow-md ring-1 ring-emerald-500/25 shrink-0 flex items-center justify-center">
+              <img src="/saukilogo.png" alt="SaukiGlobal Logo" className="w-full h-full object-contain rounded-xl" />
+            </div>
             <div className="min-w-0">
               <p className="text-[10px] text-[#66df75] font-black uppercase tracking-[0.18em]">{greeting}</p>
               <h1 className="text-base font-bold text-white tracking-tight truncate">{user?.firstName || 'User'}</h1>
@@ -512,7 +513,7 @@ export default function UserDashboard({ onNavigate }: UserDashboardProps) {
             {servicesConfig
               .filter(s => s.visible)
               .map(s => (
-                <ServiceButton key={s.id} icon={s.icon} image={s.image} title={s.title} onClick={s.onClick} />
+                <ServiceButton key={s.id} id={s.id} title={s.title} onClick={s.onClick} />
               ))
             }
           </div>
@@ -688,10 +689,16 @@ export default function UserDashboard({ onNavigate }: UserDashboardProps) {
             </div>
 
             <div className="text-center mb-10">
-              <div className="w-20 h-20 bg-[#111415] rounded-full border border-white/5 flex items-center justify-center mx-auto mb-6 shadow-2xl">
-                {React.createElement(getIconForType(selectedTx.type), { size: 32, className: selectedTx.status === 'Failed' ? "text-[#ef4444]" : "text-[#66df75]" })}
+              <div className="flex items-center justify-center mx-auto mb-5">
+                <ServiceIcon
+                  type={selectedTx.type}
+                  details={selectedTx.details}
+                  network={selectedTx.network}
+                  size="lg"
+                  className="shadow-xl"
+                />
               </div>
-              <p className="text-[10px] font-black text-[#e1e3e4]/30 uppercase tracking-[0.3em] mb-2">Total Amount</p>
+              <p className="text-[10px] font-black text-[#e1e3e4]/50 uppercase tracking-[0.3em] mb-2">Total Amount</p>
               <h2 className="text-4xl font-black text-white tracking-tighter">₦{selectedTx.amount.toLocaleString()}</h2>
               <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/5 mt-4 text-[10px] font-black uppercase tracking-widest ${getStatusColor(selectedTx.status)}`}>
                 <div className="w-1.5 h-1.5 rounded-full bg-current"></div>

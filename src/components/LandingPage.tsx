@@ -51,7 +51,9 @@ export default function LandingPage({ onGetStarted, onSignIn, onPrivacy, onTerms
             <div className="absolute inset-2 border border-[#66df75]/15 rounded-[1.6rem]"></div>
             
             {/* Official logo image */}
-            <img src="/saukilogo.png" alt="SaukiGlobal Logo" className="w-24 h-24 object-contain drop-shadow-[0_0_20px_rgba(102,223,117,0.35)]" />
+            <div className="w-24 h-24 rounded-3xl overflow-hidden bg-[#051a10] p-3 shadow-2xl ring-1 ring-emerald-500/30 mx-auto flex items-center justify-center">
+              <img src="/saukilogo.png" alt="SaukiGlobal Logo" className="w-full h-full object-contain rounded-2xl" />
+            </div>
           </div>
         </div>
 

@@ -241,7 +241,9 @@ export default function AuthPage({ initialMode = 'login', onBack, onSuccess }: A
         </button>
 
         <div className="flex items-center gap-2">
-          <img src="/saukilogo.png" alt="SaukiGlobal" className="w-7 h-7 object-contain" />
+          <div className="w-8 h-8 rounded-xl overflow-hidden bg-[#051a10] p-1 shadow-md ring-1 ring-emerald-500/25 flex items-center justify-center shrink-0">
+            <img src="/saukilogo.png" alt="SaukiGlobal" className="w-full h-full object-contain rounded-lg" />
+          </div>
           <span className="text-sm font-black text-white tracking-tight">SaukiGlobal</span>
         </div>
 

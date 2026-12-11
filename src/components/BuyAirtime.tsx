@@ -15,6 +15,7 @@ import {
   Download
 } from 'lucide-react';
 import PinInput from './PinInput';
+import { ServiceSuccessIcon } from './ServiceIcon';
 import { api } from '../services/api';
 import { useUser } from '../context/UserContext';
 
@@ -365,8 +366,8 @@ export default function BuyAirtime({ onBack }: BuyAirtimeProps) {
             <div className="glass-panel p-8 text-center relative overflow-hidden">
               <div className="absolute top-0 left-0 w-full h-1 bg-[#66df75]"></div>
               
-              <div className="w-20 h-20 bg-[#66df75] text-[#111415] rounded-full flex items-center justify-center mx-auto mb-6 shadow-[0_0_30px_rgba(102,223,117,0.4)]">
-                <CheckCircle2 size={40} />
+              <div className="mb-6">
+                <ServiceSuccessIcon type="airtime" network={networksList.find((n) => n.id === selectedNetworkId)?.network || detectedNetwork?.name || ''} />
               </div>
               
               <h2 className="text-2xl font-black text-white mb-1">Recharge Success</h2>

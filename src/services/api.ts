@@ -787,6 +787,13 @@ export const api = {
     });
   },
 
+  // Server-Driven Service Catalog (Admin-editable service names, visibility & badges)
+  getServiceCatalog: async (platform: 'mobile' | 'web' | 'all' = 'mobile'): Promise<ApiResponse> => {
+    return request(`services.php?action=getServiceCatalog&platform=${platform}`, {
+      method: 'GET'
+    });
+  },
+
   // Theme Config & Preference Sync (Dark Emerald Green <-> White Liquid Glass)
   getThemeConfig: async (): Promise<ApiResponse> => {
     return request('services.php?action=getThemeConfig', {

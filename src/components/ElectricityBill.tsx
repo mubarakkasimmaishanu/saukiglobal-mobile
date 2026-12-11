@@ -115,7 +115,7 @@ export default function ElectricityBill({ onBack, onFund }: ElectricityBillProps
         // 2. Overlay live API data
         res.data.forEach((item: any, idx: number) => {
           const key = (item.abbreviation || item.name || `DISCO_${idx}`).toUpperCase();
-          const existing = apiMap.get(key) || {};
+          const existing: Partial<DiscoProvider> = apiMap.get(key) || {};
           apiMap.set(key, {
             ...existing,
             id: item.id || existing.id || idx + 1,

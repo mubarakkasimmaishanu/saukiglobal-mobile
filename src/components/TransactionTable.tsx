@@ -1,43 +1,13 @@
 import React from 'react';
 import { Transaction } from '../types';
-import {
-  Smartphone,
-  Wifi,
-  Send,
-  Lightbulb,
-  Tv,
-  BookOpen,
-  FileText,
-  Wallet,
-  Zap,
-  ArrowDownLeft,
-  PhoneCall,
-  Globe,
-  Cpu,
-  ChevronRight,
-} from 'lucide-react';
+import { Zap, ChevronRight } from 'lucide-react';
+import ServiceIcon from './ServiceIcon';
 
 interface TransactionTableProps {
   transactions: Transaction[];
   isLoading?: boolean;
   onRowClick?: (tx: Transaction) => void;
 }
-
-const getIconForType = (type: string) => {
-  const t = (type || '').toLowerCase();
-  if (t.includes('airtime')) return Smartphone;
-  if (t.includes('data')) return Wifi;
-  if (t.includes('transfer')) return Send;
-  if (t.includes('electric')) return Lightbulb;
-  if (t.includes('cable')) return Tv;
-  if (t.includes('exam')) return BookOpen;
-  if (t.includes('nin')) return FileText;
-  if (t.includes('fund') || t.includes('credit') || t.includes('topup') || t.includes('refund')) return Wallet;
-  if (t.includes('ratel') || t.includes('kirani')) return PhoneCall;
-  if (t.includes('esim')) return Cpu;
-  if (t.includes('smile')) return Globe;
-  return Zap;
-};
 
 const isCreditType = (type: string) => {
   const t = (type || '').toLowerCase();
@@ -82,7 +52,6 @@ export default function TransactionTable({ transactions, isLoading, onRowClick }
   return (
     <div className="w-full glass-panel overflow-hidden divide-y divide-white/5">
       {transactions.map((tx) => {
-        const Icon = getIconForType(tx.type);
         const isCredit = isCreditType(tx.type);
         const isPending = tx.status === 'Pending' || tx.status === 'Processing';
         const primaryTitle = tx.details && tx.details.trim().length > 0 ? tx.details : tx.type;
@@ -94,17 +63,15 @@ export default function TransactionTable({ transactions, isLoading, onRowClick }
             onClick={() => onRowClick?.(tx)}
             className="w-full px-3.5 py-3 flex items-center justify-between gap-2.5 text-left hover:bg-white/5 active:bg-white/10 transition-colors cursor-pointer group"
           >
-            {/* Left: Icon + Title + Metadata */}
+            {/* Left: Official Service / Brand Icon + Title + Metadata */}
             <div className="flex items-center gap-3 min-w-0 flex-1">
-              <div
-                className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-transform group-hover:scale-105 ${
-                  isCredit
-                    ? 'bg-[#66df75]/15 text-[#66df75]'
-                    : 'bg-white/5 text-[#e1e3e4]/80 border border-white/5'
-                }`}
-              >
-                {isCredit ? <ArrowDownLeft size={18} /> : <Icon size={18} />}
-              </div>
+              <ServiceIcon
+                type={tx.type}
+                details={tx.details}
+                network={tx.network}
+                size="sm"
+                className="w-10 h-10 transition-transform group-hover:scale-105"
+              />
 
               <div className="min-w-0 flex-1">
                 <p className="text-[13px] font-bold text-white truncate leading-snug">

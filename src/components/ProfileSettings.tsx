@@ -146,20 +146,14 @@ export default function ProfileSettings({ onBack, onLogout, onViewPricing, onVie
             </button>
             <h1 className="text-lg font-bold tracking-tight">Profile Settings</h1>
           </div>
-          <img src="/saukilogo.png" alt="SaukiGlobal Logo" className="w-8 h-8 object-contain drop-shadow-[0_0_10px_rgba(102,223,117,0.2)]" />
+          <div className="w-9 h-9 rounded-xl overflow-hidden bg-[#051a10] p-1 shadow-md ring-1 ring-emerald-500/25 shrink-0 flex items-center justify-center">
+            <img src="/saukilogo.png" alt="SaukiGlobal Logo" className="w-full h-full object-contain rounded-lg" />
+          </div>
         </header>
 
         {/* User Card */}
         <div className="glass-panel p-5 border-white/5 mb-6 flex items-center gap-4 shadow-xl relative overflow-hidden">
-          {isReseller && (
-            <div className="absolute top-0 right-0 p-4">
-              <div className="inline-flex items-center gap-1 bg-[#66df75]/20 text-[#66df75] border-[#66df75]/30 px-2.5 py-1 rounded-md text-[9px] font-black uppercase tracking-widest border">
-                <Award size={10} />
-                Reseller Pro
-              </div>
-            </div>
-          )}
-          <div className="relative">
+          <div className="relative shrink-0">
             <div className="w-14 h-14 bg-gradient-to-tr from-[#66df75] to-[#4ade80] rounded-full flex items-center justify-center text-[#111415] font-black text-xl shadow-lg">
               {user?.firstName?.charAt(0) || 'U'}
             </div>
@@ -167,9 +161,15 @@ export default function ProfileSettings({ onBack, onLogout, onViewPricing, onVie
               <CheckCircle2 size={10} className="text-[#111415]" />
             </div>
           </div>
-          <div>
-            <h2 className="text-base font-bold text-white leading-tight">{user?.firstName} {user?.lastName}</h2>
-            <p className="text-xs text-[#e1e3e4]/50 font-medium mt-1">{user?.phone}</p>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-base font-bold text-white leading-tight truncate">{user?.firstName} {user?.lastName}</h2>
+            <p className="text-xs text-[#e1e3e4]/50 font-medium mt-1 truncate">{user?.phone}</p>
+            {isReseller && (
+              <div className="mt-2 inline-flex items-center gap-1 bg-[#66df75]/15 text-[#66df75] border-[#66df75]/30 px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-widest border">
+                <Award size={10} />
+                <span>Reseller Pro</span>
+              </div>
+            )}
           </div>
         </div>
 
