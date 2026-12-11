@@ -22,7 +22,7 @@
   <meta property="og:description"
     content="Buy cheap data, airtime, JAMB pins, pay bills & more. Wholesale prices for resellers. 100% automated." />
   <meta property="og:image" content="/saukilogo.png" />
-  <meta property="og:url" content="https://saukiglobal.com" />
+  <meta property="og:url" content="https://www.saukiglobal.com" />
   <meta property="og:site_name" content="Saukiglobal" />
 
   <!-- Twitter Card -->
@@ -31,15 +31,34 @@
   <meta name="twitter:description"
     content="Buy cheap data, airtime, JAMB pins, pay bills & more at wholesale prices." />
 
-  <!-- Google Fonts: Inter for premium typography -->
+  <!-- Non-blocking Google Fonts so external DNS/TLS never delays React first paint -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
-    rel="stylesheet" />
+    rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  </noscript>
+  <style>
+    html,body{margin:0;padding:0;min-height:100%;background:#020d08;color:#f4f4f5;font-family:Inter,system-ui,-apple-system,sans-serif}
+    html[data-theme="white_liquid_glass"],html[data-theme="white_liquid_glass"] body{background:#f4fbf8;color:#0f172a}
+    .sg-boot{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center}
+    .sg-boot-mark{width:64px;height:64px;border-radius:20px;background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.28);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:24px;letter-spacing:-.04em;color:#10b981;box-shadow:0 12px 32px -12px rgba(16,185,129,.45)}
+    .sg-boot-spin{width:24px;height:24px;border:3px solid rgba(16,185,129,.22);border-top-color:#10b981;border-radius:9999px;animation:sg-spin .7s linear infinite}
+    @keyframes sg-spin{to{transform:rotate(360deg)}}
+  </style>
+  <script>
+    try{var t=localStorage.getItem('sg_theme');if(t==='white_liquid_glass'||t==='liquid_glass'||t==='light'||t==='white'){document.documentElement.setAttribute('data-theme','white_liquid_glass');document.querySelector('meta[name="theme-color"]').setAttribute('content','#f4fbf8');}}catch(e){}
+  </script>
 </head>
 
 <body>
-  <div id="root"></div>
+  <div id="root">
+    <div class="sg-boot" aria-busy="true" aria-label="Loading SaukiGlobal">
+      <div class="sg-boot-mark">SG</div>
+      <div class="sg-boot-spin"></div>
+    </div>
+  </div>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 
