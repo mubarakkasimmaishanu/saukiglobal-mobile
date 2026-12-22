@@ -6,9 +6,16 @@ import { isWebPortal, getWebPrefix } from './webRouting';
 // exactly like the eData web portal. Native/dev builds use the configured API host.
 const envBaseUrl = isWebPortal() && !import.meta.env.DEV
   ? `${window.location.origin}${getWebPrefix()}/api/v1/`
-  : (import.meta.env.VITE_API_BASE_URL || 'https://saukiglobal.com/api/v1/');
+  : (import.meta.env.VITE_API_BASE_URL || 'https://www.saukiglobal.com/api/v1/');
 const BASE_URL = envBaseUrl.replace(/\/+$/, '') + '/';
 const API_KEY_KEY = 'saukiglobal_api_key';
+export const APP_MIRROR_KEY = (import.meta.env.VITE_APP_MIRROR || 'default').trim() || 'default';
+
+// Single-use in-memory biometric purchase proof (attached once to the next services.php POST, then cleared)
+let pendingBiometricProof: { challenge: string; device_id: string; proof: string } | null = null;
+export function setPendingBiometricProof(proof: { challenge: string; device_id: string; proof: string } | null) {
+  pendingBiometricProof = proof;
+}
 
 // Helper to get API Key
 const getApiKey = () => localStorage.getItem(API_KEY_KEY) || '';
@@ -26,12 +33,24 @@ interface ApiResponse<T = any> {
 async function request<T>(endpoint: string, options: RequestInit = {}): Promise<ApiResponse<T>> {
   const apiKey = getApiKey();
   
-  const headers: HeadersInit = {
+  const isFinancialPost =
+    options.method === 'POST' &&
+    (endpoint.startsWith('services.php') || endpoint.startsWith('fund.php'));
+
+  const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     'Authorization': apiKey ? `Bearer ${apiKey}` : '',
     'sApiKey': apiKey,
-    ...options.headers,
+    'X-App-Mirror': APP_MIRROR_KEY,
+    ...(options.headers as Record<string, string> | undefined),
   };
+
+  if (isFinancialPost && !headers['Idempotency-Key'] && !headers['idempotency-key']) {
+    const rand = (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function')
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+    headers['Idempotency-Key'] = `sg-${rand}`;
+  }
 
   let finalOptions = { ...options };
   if (options.method === 'POST' && typeof options.body === 'string' && endpoint.startsWith('services.php')) {
@@ -40,8 +59,12 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
       const pm = localStorage.getItem('selected_payment_method');
       if (pm) {
         parsedBody.payment_method = pm;
-        finalOptions.body = JSON.stringify(parsedBody);
       }
+      if (pendingBiometricProof) {
+        parsedBody.biometric_proof = pendingBiometricProof;
+        pendingBiometricProof = null; // Consume immediately (single-use)
+      }
+      finalOptions.body = JSON.stringify(parsedBody);
     } catch (e) {
       // Ignore parse errors
     }
@@ -57,7 +80,31 @@ async function request<T>(endpoint: string, options: RequestInit = {}): Promise<
     localStorage.removeItem(API_KEY_KEY);
   }
 
-  const data = await response.json();
+  // Safely guard against Cloudflare edge HTML responses (403 Bot Challenge, 429 WAF, 502/504 Gateway errors)
+  const rawText = await response.text();
+  let data: any;
+  try {
+    data = rawText ? JSON.parse(rawText) : {};
+  } catch {
+    const cfMitigated = response.headers.get('cf-mitigated') || '';
+    const isCfChallenge =
+      cfMitigated.toLowerCase().includes('challenge') ||
+      rawText.includes('cf-browser-verification') ||
+      rawText.includes('Just a moment...');
+    const friendlyMessage = isCfChallenge
+      ? 'Security firewall challenged this request. Please retry on a stable connection.'
+      : response.status === 429
+      ? 'Too many requests. Please wait a moment and try again.'
+      : response.status >= 500
+      ? 'Server is temporarily busy. Please try again in a few seconds.'
+      : 'Unexpected network response. Please check your connection and retry.';
+    return {
+      success: false,
+      status: 'failed',
+      message: friendlyMessage,
+      data: null as unknown as T,
+    };
+  }
 
   // Normalize backend 'status' boolean/string to 'success' boolean
   if (typeof data.status === 'boolean') {
@@ -225,10 +272,12 @@ export const api = {
     });
   },
 
-  createVirtualAccount: async (bvn: string, nin: string): Promise<ApiResponse> => {
+  createVirtualAccount: async (bvn: string, nin: string, provider?: string): Promise<ApiResponse> => {
+    const payload: Record<string, string> = { bvn, nin };
+    if (provider) payload.provider = provider;
     return request('services.php?action=createVirtualAccount', {
       method: 'POST',
-      body: JSON.stringify({ bvn, nin })
+      body: JSON.stringify(payload)
     });
   },
 
@@ -787,6 +836,13 @@ export const api = {
     });
   },
 
+  // Unified App Mirror Bootstrap (branding, features, categorized catalog, gateways, active_dva, manual_bank, support)
+  getAppBootstrap: async (platform: 'mobile' | 'web' | 'all' = 'mobile'): Promise<ApiResponse> => {
+    return request(`services.php?action=getAppBootstrap&mirror_key=${encodeURIComponent(APP_MIRROR_KEY)}&platform=${platform}`, {
+      method: 'GET'
+    });
+  },
+
   // Server-Driven Service Catalog (Admin-editable service names, visibility & badges)
   getServiceCatalog: async (platform: 'mobile' | 'web' | 'all' = 'mobile'): Promise<ApiResponse> => {
     return request(`services.php?action=getServiceCatalog&platform=${platform}`, {
@@ -809,5 +865,66 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ theme_preference: themePreference })
     });
+  },
+
+  // Biometric / Fingerprint Authentication (Login & Purchase Authorization)
+  biometricEnroll: async (payload: {
+    pin: string;
+    device_id: string;
+    credential_id: string;
+    device_name: string;
+    platform: string;
+    enable_login: boolean;
+    enable_purchase: boolean;
+  }): Promise<ApiResponse> => {
+    return request('auth.php?action=biometric_enroll', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+  },
+
+  biometricSettings: async (payload: {
+    biometric_login_enabled?: boolean;
+    biometric_purchase_enabled?: boolean;
+    pin?: string;
+    revoke_all?: boolean;
+  }): Promise<ApiResponse> => {
+    return request('auth.php?action=biometric_settings', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+  },
+
+  biometricChallenge: async (purpose: 'login' | 'purchase', deviceId: string, email?: string): Promise<ApiResponse> => {
+    return request('auth.php?action=biometric_challenge', {
+      method: 'POST',
+      body: JSON.stringify({ purpose, device_id: deviceId, email })
+    });
+  },
+
+  biometricLogin: async (email: string, deviceId: string, challenge: string, proof: string): Promise<User> => {
+    const res = await request<{ token: string; user: any }>('auth.php?action=biometric_login', {
+      method: 'POST',
+      body: JSON.stringify({ email, device_id: deviceId, challenge, proof })
+    });
+    if (res.success && res.data?.token) {
+      localStorage.setItem(API_KEY_KEY, res.data.token);
+      const u = res.data.user;
+      return {
+        id: String(u.id || ''),
+        name: u.name || '',
+        firstName: u.firstName || (u.name ? u.name.split(' ')[0] : ''),
+        lastName: u.lastName || '',
+        email: u.email || email,
+        phone: u.phone || '',
+        balance: Number(u.wallet || 0),
+        commissionBalance: Number(u.commissionBalance || 0),
+        referralCode: u.referral_code || u.phone || '',
+        tier: u.tier || 'Member',
+        isReseller: (u.tier || '').toLowerCase().includes('reseller'),
+        virtualAccounts: u.virtual_accounts || [],
+      } as unknown as User;
+    }
+    throw new Error(res.message || 'Biometric login failed');
   }
 };

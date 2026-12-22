@@ -15,6 +15,7 @@ import {
   DollarSign
 } from 'lucide-react';
 import { useUser } from '../context/UserContext';
+import { useAppMirror } from '../context/AppMirrorContext';
 import { api } from '../services/api';
 import PinInput from './PinInput';
 
@@ -24,6 +25,7 @@ interface ReferralsHubProps {
 
 export default function ReferralsHub({ onBack }: ReferralsHubProps) {
   const { user, refreshUser } = useUser();
+  const { bootstrap } = useAppMirror();
   const [copiedLink, setCopiedLink] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
 
@@ -40,7 +42,8 @@ export default function ReferralsHub({ onBack }: ReferralsHubProps) {
   }, []);
 
   const userPhone = user?.phone || user?.referralCode || '';
-  const referralLink = `https://saukiglobal.com/auth.php?ref=${encodeURIComponent(userPhone)}`;
+  const referralBase = bootstrap?.mirror?.support?.referral_base_url || 'https://saukiglobal.com/auth.php';
+  const referralLink = `${referralBase}?ref=${encodeURIComponent(userPhone)}`;
   const isReseller = user?.isReseller ?? false;
 
   const totalReferrals = user?.totalReferrals || 0;

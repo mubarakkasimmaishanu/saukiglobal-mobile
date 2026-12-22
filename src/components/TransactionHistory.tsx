@@ -94,6 +94,32 @@ export default function TransactionHistory({ onBack }: TransactionHistoryProps) 
   const [isLoading, setIsLoading] = useState(true);
   const [showFilterDropdown, setShowFilterDropdown] = useState(false);
   const [statusFilter, setStatusFilter] = useState('all');
+  const [receiptBusy, setReceiptBusy] = useState<'save' | 'share' | null>(null);
+  const [receiptFeedback, setReceiptFeedback] = useState<string | null>(null);
+
+  const handleSaveReceipt = async (tx: Transaction) => {
+    if (receiptBusy) return;
+    setReceiptBusy('save');
+    setReceiptFeedback(null);
+    const res = await downloadReceiptImage(tx);
+    setReceiptBusy(null);
+    if (res.message) {
+      setReceiptFeedback(res.message);
+      window.setTimeout(() => setReceiptFeedback(null), 2600);
+    }
+  };
+
+  const handleShareReceipt = async (tx: Transaction) => {
+    if (receiptBusy) return;
+    setReceiptBusy('share');
+    setReceiptFeedback(null);
+    const res = await shareReceiptAsImage(tx);
+    setReceiptBusy(null);
+    if (res.message) {
+      setReceiptFeedback(res.message);
+      window.setTimeout(() => setReceiptFeedback(null), 2600);
+    }
+  };
 
   useEffect(() => {
     const fetchTransactions = async () => {
@@ -203,40 +229,40 @@ export default function TransactionHistory({ onBack }: TransactionHistoryProps) 
           <div className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center px-3.5 pb-4 sm:pb-6 animate-in fade-in duration-300">
             <div className="absolute inset-0 bg-[#111415]/80 backdrop-blur-md" onClick={() => setSelectedTx(null)}></div>
             
-            <div className={`w-full max-w-[440px] glass-panel p-5 sm:p-6 max-h-[90vh] overflow-y-auto relative animate-in slide-in-from-bottom-8 duration-500 ${selectedTx.status === 'Failed' ? 'border-red-500/20' : 'border-emerald-500/20'}`}>
+            <div className={`w-full max-w-[420px] glass-panel p-4 sm:p-5 max-h-[90vh] overflow-y-auto relative animate-in slide-in-from-bottom-8 duration-500 ${selectedTx.status === 'Failed' ? 'border-red-500/20' : 'border-emerald-500/20'}`}>
               <div className={`absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent ${selectedTx.status === 'Failed' ? 'via-[#ef4444]' : 'via-[#66df75]'} to-transparent`}></div>
               
-              <div className="flex justify-between items-center mb-10">
+              <div className="flex justify-between items-center mb-3.5">
                 <div className="flex items-center gap-2">
                   <div className={`w-6 h-6 ${selectedTx.status === 'Failed' ? 'bg-[#ef4444]' : 'bg-[#66df75]'} rounded-md flex items-center justify-center text-[#111415]`}>
                     <ShieldCheck size={14} />
                   </div>
                   <span className="text-[10px] font-black text-white uppercase tracking-[0.2em]">Transaction Receipt</span>
                 </div>
-                <button onClick={() => setSelectedTx(null)} className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-[#e1e3e4]/40 hover:text-white transition-colors">
-                  <X size={16} />
+                <button onClick={() => setSelectedTx(null)} className="w-7 h-7 rounded-full bg-white/5 flex items-center justify-center text-[#e1e3e4]/40 hover:text-white transition-colors">
+                  <X size={15} />
                 </button>
               </div>
 
-              <div className="text-center mb-10">
-                <div className="flex items-center justify-center mx-auto mb-5">
+              <div className="text-center mb-4">
+                <div className="flex items-center justify-center mx-auto mb-2.5">
                   <ServiceIcon
                     type={selectedTx.type}
                     details={selectedTx.details}
                     network={selectedTx.network}
-                    size="lg"
-                    className="shadow-xl"
+                    size="md"
+                    className="shadow-lg"
                   />
                 </div>
-                <p className="text-[10px] font-black text-[#e1e3e4]/50 uppercase tracking-[0.3em] mb-2">Total Amount</p>
-                <h2 className="text-4xl font-black text-white tracking-tighter">₦{selectedTx.amount.toLocaleString()}</h2>
-                <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/5 mt-4 text-[10px] font-black uppercase tracking-widest ${getStatusColor(selectedTx.status)}`}>
+                <p className="text-[10px] font-black text-[#e1e3e4]/50 uppercase tracking-[0.25em] mb-1">Total Amount</p>
+                <h2 className="text-3xl font-black text-white tracking-tighter leading-none">₦{selectedTx.amount.toLocaleString()}</h2>
+                <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/5 mt-2.5 text-[10px] font-black uppercase tracking-widest ${getStatusColor(selectedTx.status)}`}>
                   <div className="w-1.5 h-1.5 rounded-full bg-current"></div>
                   {selectedTx.status}
                 </div>
               </div>
 
-              <div className="space-y-5 mb-10">
+              <div className="space-y-0.5 mb-4">
                 <div className="flex justify-between items-center py-2 border-b border-white/5">
                   <span className="text-[10px] font-black text-[#e1e3e4]/20 uppercase tracking-widest">Service</span>
                   <span className="text-xs font-bold text-white text-right">{selectedTx.type}</span>
@@ -284,35 +310,43 @@ export default function TransactionHistory({ onBack }: TransactionHistoryProps) 
                   <span className="text-[10px] font-mono font-bold text-white/60">{selectedTx.id}</span>
                 </div>
                 {selectedTx.raw_response && selectedTx.raw_response.phone && selectedTx.raw_response.password ? (
-                  <div className="mt-4 pt-4 border-t border-white/5 space-y-3">
+                  <div className="mt-3 pt-3 border-t border-white/5 space-y-2">
                     <p className="text-[10px] font-black text-[#66df75] uppercase tracking-widest text-center">Smile E-SIM Credentials</p>
-                    <div className="bg-[#66df75]/10 border border-[#66df75]/20 rounded-xl p-3 flex flex-col items-center gap-1.5">
+                    <div className="bg-[#66df75]/10 border border-[#66df75]/20 rounded-xl p-2.5 flex flex-col items-center gap-1">
                       <span className="text-[9px] font-black text-[#66df75]/80 uppercase tracking-widest">Smile Number</span>
-                      <span className="text-lg font-black text-white font-mono tracking-wider select-all">{selectedTx.raw_response.phone}</span>
-                      <div className="w-full h-px bg-[#66df75]/20 my-1"></div>
+                      <span className="text-base font-black text-white font-mono tracking-wider select-all">{selectedTx.raw_response.phone}</span>
+                      <div className="w-full h-px bg-[#66df75]/20 my-0.5"></div>
                       <span className="text-[9px] font-black text-[#66df75]/80 uppercase tracking-widest">Password</span>
-                      <span className="text-sm font-bold text-white font-mono tracking-wider select-all">{selectedTx.raw_response.password}</span>
+                      <span className="text-xs font-bold text-white font-mono tracking-wider select-all">{selectedTx.raw_response.password}</span>
                     </div>
                   </div>
                 ) : null}
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              {receiptFeedback && (
+                <div className="mb-2.5 py-1.5 px-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-center text-[10px] font-black text-[#66df75] uppercase tracking-wider animate-in fade-in duration-200">
+                  ✓ {receiptFeedback}
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-3">
                 <button 
-                  onClick={() => downloadReceiptImage(selectedTx)}
-                  className="btn-primary py-4 flex items-center justify-center gap-2 text-[10px] uppercase tracking-widest font-black"
+                  onClick={() => handleSaveReceipt(selectedTx)}
+                  disabled={receiptBusy !== null}
+                  className="btn-primary py-3 flex items-center justify-center gap-2 text-[10px] uppercase tracking-widest font-black disabled:opacity-60 cursor-pointer"
                 >
-                  <Download size={16} /> Save
+                  <Download size={15} /> {receiptBusy === 'save' ? 'Saving...' : 'Save Image'}
                 </button>
                 <button 
-                  onClick={() => shareReceiptAsImage(selectedTx)}
-                  className="glass-panel py-4 flex items-center justify-center gap-2 text-[10px] uppercase tracking-widest font-black hover:bg-white/10 transition-all border-white/10"
+                  onClick={() => handleShareReceipt(selectedTx)}
+                  disabled={receiptBusy !== null}
+                  className="glass-panel py-3 flex items-center justify-center gap-2 text-[10px] uppercase tracking-widest font-black hover:bg-white/10 transition-all border-white/10 disabled:opacity-60 cursor-pointer"
                 >
-                  <Share2 size={16} /> Share
+                  <Share2 size={15} /> {receiptBusy === 'share' ? 'Sharing...' : 'Share Image'}
                 </button>
               </div>
 
-              <p className="text-center mt-8 text-[8px] font-black text-[#e1e3e4]/10 uppercase tracking-[0.4em]">SaukiGlobal Automation</p>
+              <p className="text-center mt-3.5 text-[8px] font-black text-[#e1e3e4]/10 uppercase tracking-[0.4em]">SaukiGlobal Automation</p>
             </div>
           </div>
         )}

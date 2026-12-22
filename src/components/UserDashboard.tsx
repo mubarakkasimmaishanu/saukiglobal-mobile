@@ -30,11 +30,15 @@ import {
   ShieldCheck,
   BookOpen,
   Sun,
-  Moon
+  Moon,
+  Copy,
+  Check,
+  Landmark
 } from 'lucide-react';
 import { useUser } from '../context/UserContext';
 import { useNavigation } from '../context/NavigationContext';
 import { useTheme } from '../context/ThemeContext';
+import { useAppMirror } from '../context/AppMirrorContext';
 import { api } from '../services/api';
 import { Transaction } from '../types';
 import TransactionTable from './TransactionTable';
@@ -98,13 +102,67 @@ export default function UserDashboard({ onNavigate }: UserDashboardProps) {
   const { user, refreshUser } = useUser();
   const { registerBackHandler } = useNavigation();
   const { isLiquidGlass, allowThemeSwitch, toggleTheme } = useTheme();
+  const { bootstrap, isFeatureEnabled } = useAppMirror();
+  const activeDva = bootstrap?.active_dva || null;
+  const dvaRequiresKyc = activeDva ? activeDva.requires_kyc : true;
   const [showBalance, setShowBalance] = useState(true);
+  const [receiptBusy, setReceiptBusy] = useState<'save' | 'share' | null>(null);
+  const [receiptFeedback, setReceiptFeedback] = useState<string | null>(null);
+
+  const handleSaveReceipt = async (tx: Transaction) => {
+    if (receiptBusy) return;
+    setReceiptBusy('save');
+    setReceiptFeedback(null);
+    const res = await downloadReceiptImage(tx);
+    setReceiptBusy(null);
+    if (res.message) {
+      setReceiptFeedback(res.message);
+      window.setTimeout(() => setReceiptFeedback(null), 2600);
+    }
+  };
+
+  const handleShareReceipt = async (tx: Transaction) => {
+    if (receiptBusy) return;
+    setReceiptBusy('share');
+    setReceiptFeedback(null);
+    const res = await shareReceiptAsImage(tx);
+    setReceiptBusy(null);
+    if (res.message) {
+      setReceiptFeedback(res.message);
+      window.setTimeout(() => setReceiptFeedback(null), 2600);
+    }
+  };
   const [recentTransactions, setRecentTransactions] = useState<Transaction[]>([]);
   const [virtualAccounts, setVirtualAccounts] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [greeting, setGreeting] = useState('');
   const [unreadCount, setUnreadCount] = useState(0);
   const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
+  const [sortByFrequent, setSortByFrequent] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('sg_service_sort_mode') !== 'default';
+    } catch {
+      return true;
+    }
+  });
+  const [usageCounts, setUsageCounts] = useState<Record<string, number>>(() => {
+    try {
+      const raw = localStorage.getItem('sg_service_usage_v1');
+      return raw ? JSON.parse(raw) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  const recordServiceUse = (serviceId: string) => {
+    setUsageCounts((prev) => {
+      const next = { ...prev, [serviceId]: (prev[serviceId] || 0) + 1 };
+      try {
+        localStorage.setItem('sg_service_usage_v1', JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
 
   useEffect(() => {
     if (selectedTx !== null) {
@@ -298,15 +356,15 @@ export default function UserDashboard({ onNavigate }: UserDashboardProps) {
 
   const handleGenerateAccounts = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!/^\d{11}$/.test(kycValue)) {
+    if (dvaRequiresKyc && !/^\d{11}$/.test(kycValue)) {
       setKycError(`${kycOption.toUpperCase()} must be exactly 11 digits.`);
       return;
     }
     setKycError(null);
     setIsGeneratingVa(true);
     try {
-      const bvn = kycOption === 'bvn' ? kycValue : '';
-      const nin = kycOption === 'nin' ? kycValue : '';
+      const bvn = dvaRequiresKyc && kycOption === 'bvn' ? kycValue : '';
+      const nin = dvaRequiresKyc && kycOption === 'nin' ? kycValue : '';
       const res = await api.createVirtualAccount(bvn, nin);
       if (res.success) {
         setVaSuccessMsg('Accounts generated successfully!');
@@ -358,27 +416,93 @@ export default function UserDashboard({ onNavigate }: UserDashboardProps) {
     </button>
   );
 
-  // Service configuration for ecosystem features
-  const servicesConfig = [
-    { id: 'data', title: 'Data', icon: Wifi, onClick: () => onNavigate('data'), visible: true },
-    { id: 'airtime', title: 'Airtime', icon: Smartphone, onClick: () => onNavigate('airtime'), visible: true },
-    { id: 'ratel', title: 'Ratel', icon: PhoneCall, onClick: () => onNavigate('ratel'), visible: true, image: '/icons/ratel.png' },
-    { id: 'cable', title: 'Cable TV', icon: Tv, onClick: () => onNavigate('cable'), visible: true },
-    { id: 'electricity', title: 'Electricity', icon: Lightbulb, onClick: () => onNavigate('electricity'), visible: true },
-    { id: 'exams', title: 'Exams', icon: GraduationCap, onClick: () => onNavigate('exams'), visible: true },
-    { id: 'alpha', title: 'Alpha', icon: Zap, onClick: () => onNavigate('alpha'), visible: true, image: '/icons/alpha.png' },
-    { id: 'kirani', title: 'Kirani', icon: RefreshCcw, onClick: () => onNavigate('kirani'), visible: true, image: '/icons/kirani icon.png' },
-    { id: 'smile', title: 'Smile', icon: Wifi, onClick: () => onNavigate('smile'), visible: true, image: '/icons/smile.png' },
-    { id: 'a2c', title: 'A2C', icon: ArrowUpRight, onClick: () => onNavigate('a2c'), visible: false },
-    { id: 'nin', title: 'NIN', icon: FileText, onClick: () => onNavigate('nin'), visible: false },
-    { id: 'history', title: 'History', icon: History, onClick: () => onNavigate('history'), visible: false },
-    { id: 'esim', title: 'eSIM', icon: Cpu, onClick: () => onNavigate('esim'), visible: true, image: '/icons/esim.png' },
-    { id: 'reseller', title: 'Reseller', icon: Briefcase, onClick: () => onNavigate('reseller-upgrade'), visible: true },
-    { id: 'referrals', title: 'Referrals', icon: Share2, onClick: () => onNavigate('referrals'), visible: true },
-    { id: 'cac', title: 'CAC', icon: Briefcase, onClick: () => onNavigate('cac'), visible: false },
-    { id: 'intl', title: 'Intl Topup', icon: Globe2, onClick: () => onNavigate('intl'), visible: false },
-    { id: 'more', title: 'More', icon: PlusCircle, onClick: () => onNavigate('pricing'), visible: false },
+  // Server-driven ecosystem services (mirrors Admin service_catalog live, with offline fallback)
+  const routeMap: Record<string, string> = {
+    data: 'data',
+    airtime: 'airtime',
+    ratel_call: 'ratel',
+    'ratel-call': 'ratel',
+    ratel: 'ratel',
+    cable: 'cable',
+    cables: 'cable',
+    electricity: 'electricity',
+    exam: 'exams',
+    exams: 'exams',
+    alpha: 'alpha',
+    kirani: 'kirani',
+    smile: 'smile',
+    esim: 'esim',
+    a2c: 'a2c',
+    nin: 'nin',
+    cac: 'cac',
+    intl: 'intl',
+  };
+
+  const fallbackServicesConfig = [
+    { id: 'airtime', title: 'Airtime', sortOrder: 10, onClick: () => { recordServiceUse('airtime'); onNavigate('airtime'); }, visible: true },
+    { id: 'data', title: 'Data', sortOrder: 20, onClick: () => { recordServiceUse('data'); onNavigate('data'); }, visible: true },
+    { id: 'electricity', title: 'Electricity', sortOrder: 30, onClick: () => { recordServiceUse('electricity'); onNavigate('electricity'); }, visible: true },
+    { id: 'cable', title: 'Cable TV', sortOrder: 40, onClick: () => { recordServiceUse('cable'); onNavigate('cable'); }, visible: true },
+    { id: 'kirani', title: 'Kirani', sortOrder: 50, onClick: () => { recordServiceUse('kirani'); onNavigate('kirani'); }, visible: true },
+    { id: 'ratel', title: 'Ratel', sortOrder: 60, onClick: () => { recordServiceUse('ratel'); onNavigate('ratel'); }, visible: true },
+    { id: 'exams', title: 'Exams', sortOrder: 70, onClick: () => { recordServiceUse('exams'); onNavigate('exams'); }, visible: true },
+    { id: 'alpha', title: 'Alpha', sortOrder: 80, onClick: () => { recordServiceUse('alpha'); onNavigate('alpha'); }, visible: true },
+    { id: 'smile', title: 'Smile', sortOrder: 90, onClick: () => { recordServiceUse('smile'); onNavigate('smile'); }, visible: true },
+    { id: 'esim', title: 'eSIM', sortOrder: 100, onClick: () => { recordServiceUse('esim'); onNavigate('esim'); }, visible: true },
+    { id: 'reseller', title: 'Reseller', sortOrder: 110, onClick: () => { recordServiceUse('reseller'); onNavigate('reseller-upgrade'); }, visible: true },
+    { id: 'referrals', title: 'Referrals', sortOrder: 120, onClick: () => { recordServiceUse('referrals'); onNavigate('referrals'); }, visible: true },
   ];
+
+  // Combine local tap counts + recent transaction history to score each user's most frequently used services
+  const frequencyScores: Record<string, number> = { ...usageCounts };
+  recentTransactions.forEach((tx) => {
+    const t = (tx.type || '').toLowerCase();
+    if (t.includes('airtime') && !t.includes('cash')) frequencyScores['airtime'] = (frequencyScores['airtime'] || 0) + 2;
+    else if (t.includes('data') && !t.includes('smile')) frequencyScores['data'] = (frequencyScores['data'] || 0) + 2;
+    else if (t.includes('electric')) frequencyScores['electricity'] = (frequencyScores['electricity'] || 0) + 2;
+    else if (t.includes('cable')) frequencyScores['cable'] = (frequencyScores['cable'] || 0) + 2;
+    else if (t.includes('kirani')) frequencyScores['kirani'] = (frequencyScores['kirani'] || 0) + 2;
+    else if (t.includes('ratel')) frequencyScores['ratel'] = (frequencyScores['ratel'] || 0) + 2;
+    else if (t.includes('exam')) frequencyScores['exams'] = (frequencyScores['exams'] || 0) + 2;
+    else if (t.includes('alpha')) frequencyScores['alpha'] = (frequencyScores['alpha'] || 0) + 2;
+    else if (t.includes('smile')) frequencyScores['smile'] = (frequencyScores['smile'] || 0) + 2;
+    else if (t.includes('esim')) frequencyScores['esim'] = (frequencyScores['esim'] || 0) + 2;
+  });
+
+  const liveCatalogServices = bootstrap?.catalog?.services;
+  const rawServices = (Array.isArray(liveCatalogServices) && liveCatalogServices.length > 0)
+    ? [
+        ...liveCatalogServices
+          .filter((svc) => !!routeMap[svc.service_key] || !!routeMap[svc.route_key])
+          .map((svc) => {
+            const targetView = routeMap[svc.service_key] || routeMap[svc.route_key];
+            return {
+              id: targetView,
+              title: svc.display_name,
+              sortOrder: Number(svc.sort_order || 999),
+              visible: Boolean(svc.is_enabled),
+              onClick: () => {
+                if (!svc.is_enabled) {
+                  alert(svc.maintenance_message || `${svc.display_name} is temporarily under maintenance.`);
+                  return;
+                }
+                recordServiceUse(targetView);
+                onNavigate(targetView);
+              },
+            };
+          }),
+        { id: 'reseller', title: 'Reseller', sortOrder: 900, onClick: () => { recordServiceUse('reseller'); onNavigate('reseller-upgrade'); }, visible: isFeatureEnabled('show_reseller_banner', true) },
+        { id: 'referrals', title: 'Referrals', sortOrder: 910, onClick: () => { recordServiceUse('referrals'); onNavigate('referrals'); }, visible: isFeatureEnabled('show_referrals', true) },
+      ]
+    : fallbackServicesConfig;
+
+  const servicesConfig = [...rawServices].sort((a, b) => {
+    if (sortByFrequent) {
+      const scoreDiff = (frequencyScores[b.id] || 0) - (frequencyScores[a.id] || 0);
+      if (scoreDiff !== 0) return scoreDiff;
+    }
+    return a.sortOrder - b.sortOrder;
+  });
 
   return (
     <div 
@@ -454,59 +578,151 @@ export default function UserDashboard({ onNavigate }: UserDashboardProps) {
         </header>
  
         {/* Balance Card */}
-        <div className="card-mesh rounded-2xl p-4 sm:p-5 mb-5 relative overflow-hidden shadow-xl border border-white/5">
-          <div className="absolute top-3 right-3">
-            <span className="text-[9px] font-black bg-[#66df75]/20 text-[#66df75] px-2.5 py-0.5 rounded-full border border-[#66df75]/30 uppercase tracking-widest">
-              {user.tier || (user.isReseller ? 'Reseller' : 'Member')}
-            </span>
-          </div>
+        {(() => {
+          const priorityAcc = activeDva
+            ? (virtualAccounts.find((a) => String(a.provider || '').toLowerCase() === String(activeDva.gateway_code || '').toLowerCase()) || null)
+            : (virtualAccounts[0] || null);
+          const dvaBank = priorityAcc?.bank_name || priorityAcc?.bankName || priorityAcc?.bank || '';
+          const dvaNum = priorityAcc?.account_number || priorityAcc?.accountNumber || priorityAcc?.number || '';
+          const isDvaCopied = dvaNum !== '' && copiedText === dvaNum;
 
-          <div className="flex justify-between items-end mb-2">
-            <div>
-              <div className="flex items-center gap-2 mb-1">
-                <p className="text-[10px] font-bold text-[#e1e3e4]/50 uppercase tracking-widest">Available Balance</p>
-                <button 
-                  onClick={() => setShowBalance(!showBalance)}
-                  className="text-[#66df75] p-0.5 rounded-lg hover:bg-white/5 transition-colors"
+          const handleQuickGeneratePriorityDva = async () => {
+            if (dvaRequiresKyc) {
+              setShowKycModal(true);
+              return;
+            }
+            if (isGeneratingVa) return;
+            setIsGeneratingVa(true);
+            try {
+              const res = await api.createVirtualAccount('', '', activeDva?.gateway_code);
+              if (res.success) {
+                const accountsRes = await api.getVirtualAccounts();
+                if (accountsRes.success && Array.isArray(accountsRes.data)) {
+                  setVirtualAccounts(accountsRes.data);
+                }
+              } else {
+                alert(res.message || 'Could not generate account. Please try again.');
+              }
+            } catch {
+              alert('Network error while generating account.');
+            } finally {
+              setIsGeneratingVa(false);
+            }
+          };
+
+          return (
+            <div className="card-mesh rounded-2xl p-3.5 sm:p-4 mb-5 relative overflow-hidden shadow-xl border border-white/5">
+              <div className="absolute top-3 right-3">
+                <span className="text-[9px] font-black bg-[#66df75]/20 text-[#66df75] px-2.5 py-0.5 rounded-full border border-[#66df75]/30 uppercase tracking-widest">
+                  {user.tier || (user.isReseller ? 'Reseller' : 'Member')}
+                </span>
+              </div>
+
+              <div className="flex justify-between items-end gap-2">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 mb-0.5">
+                    <p className="text-[10px] font-bold text-[#e1e3e4]/50 uppercase tracking-widest">Available Balance</p>
+                    <button 
+                      onClick={() => setShowBalance(!showBalance)}
+                      className="text-[#66df75] p-0.5 rounded-lg hover:bg-white/5 transition-colors"
+                    >
+                      {showBalance ? <Eye size={13} /> : <EyeOff size={13} />}
+                    </button>
+                  </div>
+                  <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white leading-tight">
+                    {showBalance ? `₦${(user.balance || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}` : '••••••••'}
+                  </h2>
+                  <div className="flex items-center gap-3 mt-0.5 flex-wrap">
+                    <div className="flex items-center gap-1">
+                      <span className="text-[10px] font-bold text-[#e1e3e4]/50 uppercase tracking-widest">Cashback:</span>
+                      <span className="text-[11px] font-black text-[#66df75] tracking-widest">
+                        {showBalance ? `₦${(user.cashback || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}` : '••••'}
+                      </span>
+                    </div>
+                    {(user.isReseller || user.tier === 'Reseller' || user.tier === 'Reseller Pro') && (
+                      <div className="flex items-center gap-1">
+                        <span className="text-[10px] font-bold text-[#e1e3e4]/50 uppercase tracking-widest">Commission:</span>
+                        <span className="text-[11px] font-black text-[#66df75] tracking-widest">
+                          {showBalance ? `₦${(user.commissionBalance || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}` : '••••'}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+                <button
+                  onClick={() => onNavigate('fund')}
+                  className="bg-[#66df75] text-[#111415] hover:bg-[#52c860] active:scale-95 py-2 px-3.5 rounded-xl flex items-center justify-center gap-1.5 text-xs font-black uppercase tracking-wider transition-all shadow-[0_4px_12px_rgba(102,223,117,0.2)] shrink-0"
                 >
-                  {showBalance ? <Eye size={13} /> : <EyeOff size={13} />}
+                  <PlusCircle size={14} />
+                  <span>Add Money</span>
                 </button>
               </div>
-              <h2 className="text-2xl sm:text-3xl font-black tracking-tight text-white mb-0.5">
-                {showBalance ? `₦${(user.balance || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}` : '••••••••'}
-              </h2>
-              <div className="flex items-center gap-3 mt-1 flex-wrap">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-[10px] font-bold text-[#e1e3e4]/50 uppercase tracking-widest">Cashback:</span>
-                  <span className="text-[11px] font-black text-[#66df75] tracking-widest">
-                    {showBalance ? `₦${(user.cashback || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}` : '••••'}
-                  </span>
-                </div>
-                {(user.isReseller || user.tier === 'Reseller' || user.tier === 'Reseller Pro') && (
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] font-bold text-[#e1e3e4]/50 uppercase tracking-widest">Commission:</span>
-                    <span className="text-[11px] font-black text-[#66df75] tracking-widest">
-                      {showBalance ? `₦${(user.commissionBalance || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}` : '••••'}
+
+              {/* Compact DVA Account Strip with Copy */}
+              <div className="mt-2 pt-2 border-t border-white/10 flex items-center justify-between gap-2">
+                {dvaNum ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('fund')}
+                      className="flex items-center gap-1.5 min-w-0 text-left hover:opacity-85 transition-opacity"
+                    >
+                      <Landmark size={13} className="text-[#66df75] shrink-0" />
+                      <span className="text-[10px] font-bold text-[#e1e3e4]/60 uppercase tracking-wider truncate">
+                        {dvaBank}
+                      </span>
+                      <span className="text-[10px] text-[#e1e3e4]/30">•</span>
+                      <span className="text-[11px] font-mono font-black text-white tracking-wider">
+                        {dvaNum}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(dvaNum)}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white/5 border border-white/10 text-[10px] font-bold text-[#66df75] hover:bg-white/10 active:scale-95 transition-all shrink-0 cursor-pointer"
+                      aria-label="Copy account number"
+                    >
+                      {isDvaCopied ? <Check size={12} /> : <Copy size={12} />}
+                      <span>{isDvaCopied ? 'Copied' : 'Copy'}</span>
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleQuickGeneratePriorityDva}
+                    disabled={isGeneratingVa}
+                    className="flex items-center justify-between w-full text-[10px] font-bold text-[#66df75] uppercase tracking-wider hover:opacity-85 transition-opacity cursor-pointer disabled:opacity-60"
+                  >
+                    <span className="inline-flex items-center gap-1.5 truncate">
+                      <Landmark size={13} className="shrink-0" />
+                      {isGeneratingVa
+                        ? `Creating ${activeDva?.display_name || 'Account'}...`
+                        : `Generate ${activeDva?.display_name || 'Virtual'} Account`}
                     </span>
-                  </div>
+                    <ArrowUpRight size={13} className="shrink-0" />
+                  </button>
                 )}
               </div>
             </div>
-            <button
-              onClick={() => onNavigate('fund')}
-              className="bg-[#66df75] text-[#111415] hover:bg-[#52c860] active:scale-95 py-2 px-3.5 rounded-xl flex items-center justify-center gap-1.5 text-xs font-black uppercase tracking-wider transition-all shadow-[0_4px_12px_rgba(102,223,117,0.2)]"
-            >
-              <PlusCircle size={14} />
-              <span>Add Money</span>
-            </button>
-          </div>
-        </div>
+          );
+        })()}
 
         {/* Services Grid */}
         <section className="mb-6">
           <div className="flex justify-between items-center mb-4">
             <h3 className="text-xs font-black uppercase tracking-[0.18em] text-[#66df75]">Ecosystem Services</h3>
-            <span className="w-12 h-[1px] bg-[#66df75]/30"></span>
+            <button
+              type="button"
+              onClick={() => {
+                const next = !sortByFrequent;
+                setSortByFrequent(next);
+                try { localStorage.setItem('sg_service_sort_mode', next ? 'frequent' : 'default'); } catch {}
+              }}
+              className="px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-[9px] font-black uppercase tracking-wider text-[#66df75] hover:bg-white/10 transition-colors"
+              title="Switch between Most Used and Default priority order"
+            >
+              {sortByFrequent ? '★ Most Used' : 'Default Order'}
+            </button>
           </div>
           
           <div className="grid grid-cols-4 gap-y-5 gap-x-2.5 sm:gap-x-3.5">
@@ -519,8 +735,8 @@ export default function UserDashboard({ onNavigate }: UserDashboardProps) {
           </div>
         </section>
 
-        {/* Reseller Banner (Prompts Non-Reseller Users) */}
-        {!user.isReseller && (
+        {/* Reseller Banner (Prompts Non-Reseller Users — Admin Toggleable) */}
+        {!user.isReseller && isFeatureEnabled('show_reseller_banner', true) && (
           <div className="mb-6 p-4 rounded-2xl bg-gradient-to-r from-emerald-950 via-[#111415] to-black border border-[#66df75]/30 relative overflow-hidden shadow-xl flex items-center justify-between gap-3">
             <div className="space-y-1">
               <div className="flex items-center gap-2">
@@ -559,23 +775,46 @@ export default function UserDashboard({ onNavigate }: UserDashboardProps) {
           />
         </section>
 
-        {/* Navbar */}
-        <nav className="fixed bottom-3 left-3.5 right-3.5 max-w-[448px] mx-auto h-16 glass-panel flex justify-around items-center px-3 shadow-[0_14px_36px_rgba(0,0,0,0.45)] z-50">
-          <button onClick={() => onNavigate('dashboard')} className="flex flex-col items-center gap-1 group">
-            <Home size={20} className="text-[#66df75]" />
-            <span className="text-[8px] font-black text-[#66df75] uppercase tracking-widest">Home</span>
+        {/* Docked Bottom Navbar */}
+        <nav className="sg-nav-dock fixed bottom-3 left-3.5 right-3.5 max-w-[448px] mx-auto h-[68px] rounded-[1.5rem] flex justify-around items-center px-2 z-50">
+          <button
+            onClick={() => onNavigate('dashboard')}
+            className="flex flex-col items-center justify-center gap-1 min-w-[68px] py-1 rounded-2xl active:scale-95 transition-all group"
+          >
+            <div className="sg-icon-badge w-10 h-8 rounded-xl bg-gradient-to-br from-[#10b981] to-[#059669] flex items-center justify-center shadow-md shadow-emerald-500/30">
+              <Home size={18} strokeWidth={2.4} className="text-white" />
+            </div>
+            <span className="text-[9px] font-black text-[#66df75] uppercase tracking-wider leading-none">Home</span>
           </button>
-          <button onClick={() => onNavigate('history')} className="flex flex-col items-center gap-1 group text-[#e1e3e4]/45 hover:text-[#66df75] transition-all">
-            <History size={20} />
-            <span className="text-[8px] font-black uppercase tracking-widest">History</span>
+
+          <button
+            onClick={() => onNavigate('history')}
+            className="flex flex-col items-center justify-center gap-1 min-w-[68px] py-1 rounded-2xl active:scale-95 transition-all group"
+          >
+            <div className="sg-nav-icon-blue w-10 h-8 rounded-xl bg-blue-500/15 text-blue-400 group-hover:bg-blue-500/25 flex items-center justify-center transition-colors">
+              <History size={18} strokeWidth={2.2} />
+            </div>
+            <span className="text-[9px] font-bold text-[#e1e3e4]/75 group-hover:text-[#66df75] uppercase tracking-wider leading-none">History</span>
           </button>
-          <button onClick={() => onNavigate('support')} className="flex flex-col items-center gap-1 group text-[#e1e3e4]/45 hover:text-[#66df75] transition-all">
-            <MessageSquare size={20} />
-            <span className="text-[8px] font-black uppercase tracking-widest">Support</span>
+
+          <button
+            onClick={() => onNavigate('support')}
+            className="flex flex-col items-center justify-center gap-1 min-w-[68px] py-1 rounded-2xl active:scale-95 transition-all group"
+          >
+            <div className="sg-nav-icon-amber w-10 h-8 rounded-xl bg-amber-500/15 text-amber-400 group-hover:bg-amber-500/25 flex items-center justify-center transition-colors">
+              <MessageSquare size={18} strokeWidth={2.2} />
+            </div>
+            <span className="text-[9px] font-bold text-[#e1e3e4]/75 group-hover:text-[#66df75] uppercase tracking-wider leading-none">Support</span>
           </button>
-          <button onClick={() => onNavigate('profile')} className="flex flex-col items-center gap-1 group text-[#e1e3e4]/45 hover:text-[#66df75] transition-all">
-            <UserIcon size={20} />
-            <span className="text-[8px] font-black uppercase tracking-widest">Profile</span>
+
+          <button
+            onClick={() => onNavigate('profile')}
+            className="flex flex-col items-center justify-center gap-1 min-w-[68px] py-1 rounded-2xl active:scale-95 transition-all group"
+          >
+            <div className="sg-nav-icon-violet w-10 h-8 rounded-xl bg-violet-500/15 text-violet-400 group-hover:bg-violet-500/25 flex items-center justify-center transition-colors">
+              <UserIcon size={18} strokeWidth={2.2} />
+            </div>
+            <span className="text-[9px] font-bold text-[#e1e3e4]/75 group-hover:text-[#66df75] uppercase tracking-wider leading-none">Profile</span>
           </button>
         </nav>
 
@@ -609,7 +848,9 @@ export default function UserDashboard({ onNavigate }: UserDashboardProps) {
             ) : (
               <form onSubmit={handleGenerateAccounts} className="space-y-4">
                 <p className="text-[10px] text-white/50 leading-relaxed">
-                  To comply with Central Bank regulations, please provide your BVN or NIN to generate your personal virtual transfer accounts instantly.
+                  {dvaRequiresKyc
+                    ? 'To comply with Central Bank regulations, please provide your BVN or NIN to generate your personal virtual transfer accounts instantly.'
+                    : `Generate your instant ${activeDva?.display_name || 'dedicated'} virtual account with one tap — no NIN or BVN required.`}
                 </p>
 
                 {kycError && (
@@ -618,23 +859,27 @@ export default function UserDashboard({ onNavigate }: UserDashboardProps) {
                   </div>
                 )}
 
-                {/* Radio Selector */}
-                <div className="flex gap-3">
-                  <button
-                    type="button"
-                    onClick={() => { setKycOption('bvn'); setKycValue(''); setKycError(null); }}
-                    className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl border transition-all ${kycOption === 'bvn' ? 'bg-[#66df75]/10 border-[#66df75]/30 text-white font-black' : 'bg-white/5 border-white/5 text-white/50 hover:border-white/10'}`}
-                  >
-                    <span className="text-xs uppercase tracking-wider">BVN</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => { setKycOption('nin'); setKycValue(''); setKycError(null); }}
-                    className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl border transition-all ${kycOption === 'nin' ? 'bg-[#66df75]/10 border-[#66df75]/30 text-white font-black' : 'bg-white/5 border-white/5 text-white/50 hover:border-white/10'}`}
-                  >
-                    <span className="text-xs uppercase tracking-wider">NIN</span>
-                  </button>
-                </div>
+                {dvaRequiresKyc && (
+                  <>
+                    {/* Radio Selector */}
+                    <div className="flex gap-3">
+                      <button
+                        type="button"
+                        onClick={() => { setKycOption('bvn'); setKycValue(''); setKycError(null); }}
+                        className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl border transition-all ${kycOption === 'bvn' ? 'bg-[#66df75]/10 border-[#66df75]/30 text-white font-black' : 'bg-white/5 border-white/5 text-white/50 hover:border-white/10'}`}
+                      >
+                        <span className="text-xs uppercase tracking-wider">BVN</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setKycOption('nin'); setKycValue(''); setKycError(null); }}
+                        className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl border transition-all ${kycOption === 'nin' ? 'bg-[#66df75]/10 border-[#66df75]/30 text-white font-black' : 'bg-white/5 border-white/5 text-white/50 hover:border-white/10'}`}
+                      >
+                        <span className="text-xs uppercase tracking-wider">NIN</span>
+                      </button>
+                    </div>
+                  </>
+                )}
 
                 <div className="space-y-2">
                   <label className="block text-[9px] font-bold text-[#66df75] uppercase tracking-widest">
@@ -673,40 +918,40 @@ export default function UserDashboard({ onNavigate }: UserDashboardProps) {
         <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center px-3.5 pb-4 sm:pb-6 animate-in fade-in duration-300">
           <div className="absolute inset-0 bg-[#111415]/80 backdrop-blur-md" onClick={() => setSelectedTx(null)}></div>
           
-          <div className={`w-full max-w-[440px] glass-panel p-5 sm:p-6 max-h-[90vh] overflow-y-auto relative animate-in slide-in-from-bottom-8 duration-500 z-[110] ${selectedTx.status === 'Failed' ? 'border-red-500/20' : 'border-emerald-500/20'}`}>
+          <div className={`w-full max-w-[420px] glass-panel p-4 sm:p-5 max-h-[90vh] overflow-y-auto relative animate-in slide-in-from-bottom-8 duration-500 z-[110] ${selectedTx.status === 'Failed' ? 'border-red-500/20' : 'border-emerald-500/20'}`}>
             <div className={`absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent ${selectedTx.status === 'Failed' ? 'via-[#ef4444]' : 'via-[#66df75]'} to-transparent`}></div>
             
-            <div className="flex justify-between items-center mb-10">
+            <div className="flex justify-between items-center mb-3.5">
               <div className="flex items-center gap-2">
                 <div className={`w-6 h-6 ${selectedTx.status === 'Failed' ? 'bg-[#ef4444]' : 'bg-[#66df75]'} rounded-md flex items-center justify-center text-[#111415]`}>
                   <ShieldCheck size={14} />
                 </div>
                 <span className="text-[10px] font-black text-white uppercase tracking-[0.2em]">Transaction Receipt</span>
               </div>
-              <button onClick={() => setSelectedTx(null)} className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center text-[#e1e3e4]/40 hover:text-white transition-colors">
-                <X size={16} />
+              <button onClick={() => setSelectedTx(null)} className="w-7 h-7 rounded-full bg-white/5 flex items-center justify-center text-[#e1e3e4]/40 hover:text-white transition-colors">
+                <X size={15} />
               </button>
             </div>
 
-            <div className="text-center mb-10">
-              <div className="flex items-center justify-center mx-auto mb-5">
+            <div className="text-center mb-4">
+              <div className="flex items-center justify-center mx-auto mb-2.5">
                 <ServiceIcon
                   type={selectedTx.type}
                   details={selectedTx.details}
                   network={selectedTx.network}
-                  size="lg"
-                  className="shadow-xl"
+                  size="md"
+                  className="shadow-lg"
                 />
               </div>
-              <p className="text-[10px] font-black text-[#e1e3e4]/50 uppercase tracking-[0.3em] mb-2">Total Amount</p>
-              <h2 className="text-4xl font-black text-white tracking-tighter">₦{selectedTx.amount.toLocaleString()}</h2>
-              <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/5 mt-4 text-[10px] font-black uppercase tracking-widest ${getStatusColor(selectedTx.status)}`}>
+              <p className="text-[10px] font-black text-[#e1e3e4]/50 uppercase tracking-[0.25em] mb-1">Total Amount</p>
+              <h2 className="text-3xl font-black text-white tracking-tighter leading-none">₦{selectedTx.amount.toLocaleString()}</h2>
+              <div className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/5 mt-2.5 text-[10px] font-black uppercase tracking-widest ${getStatusColor(selectedTx.status)}`}>
                 <div className="w-1.5 h-1.5 rounded-full bg-current"></div>
                 {selectedTx.status}
               </div>
             </div>
 
-            <div className="space-y-5 mb-10">
+            <div className="space-y-0.5 mb-4">
               <div className="flex justify-between items-center py-2 border-b border-white/5">
                 <span className="text-[10px] font-black text-[#e1e3e4]/20 uppercase tracking-widest">Service</span>
                 <span className="text-xs font-bold text-white text-right">{selectedTx.type}</span>
@@ -754,35 +999,43 @@ export default function UserDashboard({ onNavigate }: UserDashboardProps) {
                 <span className="text-[10px] font-mono font-bold text-white/60">{selectedTx.id}</span>
               </div>
               {selectedTx.raw_response && selectedTx.raw_response.phone && selectedTx.raw_response.password ? (
-                <div className="mt-4 pt-4 border-t border-white/5 space-y-3">
+                <div className="mt-3 pt-3 border-t border-white/5 space-y-2">
                   <p className="text-[10px] font-black text-[#66df75] uppercase tracking-widest text-center">Smile E-SIM Credentials</p>
-                  <div className="bg-[#66df75]/10 border border-[#66df75]/20 rounded-xl p-3 flex flex-col items-center gap-1.5">
+                  <div className="bg-[#66df75]/10 border border-[#66df75]/20 rounded-xl p-2.5 flex flex-col items-center gap-1">
                     <span className="text-[9px] font-black text-[#66df75]/80 uppercase tracking-widest">Smile Number</span>
-                    <span className="text-lg font-black text-white font-mono tracking-wider select-all">{selectedTx.raw_response.phone}</span>
-                    <div className="w-full h-px bg-[#66df75]/20 my-1"></div>
+                    <span className="text-base font-black text-white font-mono tracking-wider select-all">{selectedTx.raw_response.phone}</span>
+                    <div className="w-full h-px bg-[#66df75]/20 my-0.5"></div>
                     <span className="text-[9px] font-black text-[#66df75]/80 uppercase tracking-widest">Password</span>
-                    <span className="text-sm font-bold text-white font-mono tracking-wider select-all">{selectedTx.raw_response.password}</span>
+                    <span className="text-xs font-bold text-white font-mono tracking-wider select-all">{selectedTx.raw_response.password}</span>
                   </div>
                 </div>
               ) : null}
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            {receiptFeedback && (
+              <div className="mb-2.5 py-1.5 px-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-center text-[10px] font-black text-[#66df75] uppercase tracking-wider animate-in fade-in duration-200">
+                ✓ {receiptFeedback}
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-3">
               <button 
-                onClick={() => downloadReceiptImage(selectedTx)}
-                className="btn-primary py-4 flex items-center justify-center gap-2 text-[10px] uppercase tracking-widest font-black"
+                onClick={() => handleSaveReceipt(selectedTx)}
+                disabled={receiptBusy !== null}
+                className="btn-primary py-3 flex items-center justify-center gap-2 text-[10px] uppercase tracking-widest font-black disabled:opacity-60 cursor-pointer"
               >
-                <Download size={16} /> Save
+                <Download size={15} /> {receiptBusy === 'save' ? 'Saving...' : 'Save Image'}
               </button>
               <button 
-                onClick={() => shareReceiptAsImage(selectedTx)}
-                className="glass-panel py-4 flex items-center justify-center gap-2 text-[10px] uppercase tracking-widest font-black hover:bg-white/10 transition-all border-white/10"
+                onClick={() => handleShareReceipt(selectedTx)}
+                disabled={receiptBusy !== null}
+                className="glass-panel py-3 flex items-center justify-center gap-2 text-[10px] uppercase tracking-widest font-black hover:bg-white/10 transition-all border-white/10 disabled:opacity-60 cursor-pointer"
               >
-                <Share2 size={16} /> Share
+                <Share2 size={15} /> {receiptBusy === 'share' ? 'Sharing...' : 'Share Image'}
               </button>
             </div>
 
-            <p className="text-center mt-8 text-[8px] font-black text-[#e1e3e4]/10 uppercase tracking-[0.4em]">SaukiGlobal Automation</p>
+            <p className="text-center mt-3.5 text-[8px] font-black text-[#e1e3e4]/10 uppercase tracking-[0.4em]">SaukiGlobal Automation</p>
           </div>
         </div>
       )}

@@ -18,6 +18,7 @@ import PinInput from './PinInput';
 import { ServiceSuccessIcon } from './ServiceIcon';
 import { api } from '../services/api';
 import { useUser } from '../context/UserContext';
+import { downloadReceiptImage, shareReceiptAsImage } from '../services/receiptShare';
 
 interface BuyAirtimeProps {
   onBack: () => void;
@@ -395,11 +396,43 @@ export default function BuyAirtime({ onBack }: BuyAirtimeProps) {
               </div>
 
               <div className="grid grid-cols-2 gap-3 mb-4">
-                <button className="glass-panel py-3.5 flex items-center justify-center gap-2 text-xs font-bold hover:bg-white/10">
-                  <Download size={16} /> Receipt
+                <button
+                  type="button"
+                  onClick={() => {
+                    const opName = networksList.find((n) => n.id === selectedNetworkId)?.network || detectedNetwork?.name || 'Airtime';
+                    downloadReceiptImage({
+                      id: String(receiptData?.reference || `SG-AIR-${Date.now()}`),
+                      type: 'Airtime',
+                      amount: Number(amount) || 0,
+                      status: 'Success',
+                      date: new Date().toLocaleString(),
+                      details: `${opName} Airtime Purchase`,
+                      recipient: phone,
+                      network: opName,
+                    });
+                  }}
+                  className="glass-panel py-3.5 flex items-center justify-center gap-2 text-xs font-bold hover:bg-white/10 cursor-pointer"
+                >
+                  <Download size={16} /> Save Image
                 </button>
-                <button className="glass-panel py-3.5 flex items-center justify-center gap-2 text-xs font-bold hover:bg-white/10">
-                  <Share2 size={16} /> Share
+                <button
+                  type="button"
+                  onClick={() => {
+                    const opName = networksList.find((n) => n.id === selectedNetworkId)?.network || detectedNetwork?.name || 'Airtime';
+                    shareReceiptAsImage({
+                      id: String(receiptData?.reference || `SG-AIR-${Date.now()}`),
+                      type: 'Airtime',
+                      amount: Number(amount) || 0,
+                      status: 'Success',
+                      date: new Date().toLocaleString(),
+                      details: `${opName} Airtime Purchase`,
+                      recipient: phone,
+                      network: opName,
+                    });
+                  }}
+                  className="glass-panel py-3.5 flex items-center justify-center gap-2 text-xs font-bold hover:bg-white/10 cursor-pointer"
+                >
+                  <Share2 size={16} /> Share Image
                 </button>
               </div>
 

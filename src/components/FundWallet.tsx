@@ -14,6 +14,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { useUser } from '../context/UserContext';
+import { useAppMirror } from '../context/AppMirrorContext';
 import { api } from '../services/api';
 
 interface FundWalletProps {
@@ -34,6 +35,12 @@ interface VirtualAccount {
 
 export default function FundWallet({ onBack }: FundWalletProps) {
   const { user, refreshUser } = useUser();
+  const { bootstrap } = useAppMirror();
+  const activeDva = bootstrap?.active_dva || null;
+  const dvaRequiresKyc = activeDva ? activeDva.requires_kyc : true;
+  const canAutoAccount = bootstrap?.funding_methods ? bootstrap.funding_methods.auto_account : true;
+  const canOnlinePay = bootstrap?.funding_methods ? bootstrap.funding_methods.online_pay : true;
+  const canManualTransfer = bootstrap?.funding_methods ? bootstrap.funding_methods.manual_transfer : true;
   const [activeTab, setActiveTab] = useState<'payvessel' | 'gateway' | 'manual'>('payvessel');
   const [amount, setAmount] = useState('');
   const [selectedGateway, setSelectedGateway] = useState('korapay');
@@ -57,10 +64,10 @@ export default function FundWallet({ onBack }: FundWalletProps) {
   const [submittingManual, setSubmittingManual] = useState(false);
   const [manualStep, setManualStep] = useState<'amount' | 'details'>('amount');
   const [manualInstructions, setManualInstructions] = useState('');
-  const [manualBankName, setManualBankName] = useState('Opay');
-  const [manualAccountNumber, setManualAccountNumber] = useState('8061580055');
-  const [manualAccountName, setManualAccountName] = useState('MOHAMMED MUSA');
-  const [manualNote, setManualNote] = useState('Please send the money to this account and then send us the payment receipt or a screenshot of the transaction.');
+  const [manualBankName, setManualBankName] = useState('');
+  const [manualAccountNumber, setManualAccountNumber] = useState('');
+  const [manualAccountName, setManualAccountName] = useState('');
+  const [manualNote, setManualNote] = useState('');
   const [loadingManualInit, setLoadingManualInit] = useState(false);
   
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
@@ -71,6 +78,27 @@ export default function FundWallet({ onBack }: FundWalletProps) {
   const [successMsg, setSuccessMsg] = useState('');
 
   const quickAmounts = [1000, 2000, 5000, 10000];
+
+  useEffect(() => {
+    const mb = bootstrap?.mirror?.manual_bank;
+    if (mb) {
+      if (mb.bank_name) setManualBankName(mb.bank_name);
+      if (mb.account_number) setManualAccountNumber(mb.account_number);
+      if (mb.account_name) setManualAccountName(mb.account_name);
+      if (mb.note) setManualNote(mb.note);
+    }
+    // Auto-select first enabled funding method if current tab was turned OFF in Admin
+    if (activeTab === 'payvessel' && !canAutoAccount) {
+      if (canOnlinePay) setActiveTab('gateway');
+      else if (canManualTransfer) setActiveTab('manual');
+    } else if (activeTab === 'gateway' && !canOnlinePay) {
+      if (canAutoAccount) setActiveTab('payvessel');
+      else if (canManualTransfer) setActiveTab('manual');
+    } else if (activeTab === 'manual' && !canManualTransfer) {
+      if (canAutoAccount) setActiveTab('payvessel');
+      else if (canOnlinePay) setActiveTab('gateway');
+    }
+  }, [bootstrap, activeTab, canAutoAccount, canOnlinePay, canManualTransfer]);
 
   useEffect(() => {
     if (activeTab === 'payvessel') {
@@ -107,18 +135,16 @@ export default function FundWallet({ onBack }: FundWalletProps) {
     }
   };
 
-  const handleCreateVirtualAccount = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!bvn && !nin) {
+  const handleCreateForProvider = async (providerCode: string, requiresKyc: boolean) => {
+    if (requiresKyc && !bvn && !nin) {
       alert('Please enter either your BVN or NIN');
       return;
     }
-    
-    if (bvn && bvn.length !== 11) {
+    if (requiresKyc && bvn && bvn.length !== 11) {
       alert('BVN must be exactly 11 digits');
       return;
     }
-    if (nin && nin.length !== 11) {
+    if (requiresKyc && nin && nin.length !== 11) {
       alert('NIN must be exactly 11 digits');
       return;
     }
@@ -126,18 +152,22 @@ export default function FundWallet({ onBack }: FundWalletProps) {
     setGeneratingAccounts(true);
     setAccountsError('');
     try {
-      const res = await api.createVirtualAccount(bvn, nin);
+      const res = await api.createVirtualAccount(requiresKyc ? bvn : '', requiresKyc ? nin : '', providerCode);
       if (res.success) {
-        // Fetch accounts again to display them
         await fetchVirtualAccounts();
       } else {
         alert(res.message || 'Failed to generate virtual accounts.');
       }
-    } catch (error) {
+    } catch {
       setAccountsError('An error occurred during virtual account generation.');
     } finally {
       setGeneratingAccounts(false);
     }
+  };
+
+  const handleCreateVirtualAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await handleCreateForProvider(activeDva?.gateway_code || '', dvaRequiresKyc);
   };
 
   const handleCopy = (text: string, id: string) => {
@@ -202,18 +232,19 @@ export default function FundWallet({ onBack }: FundWalletProps) {
       if (cleanNote) rawNote = cleanNote;
     }
 
-    // Default fallbacks matching Admin Dashboard configuration (Opay, 8061580055, MOHAMMED MUSA)
-    if (!bankName || bankName.toLowerCase().includes('access')) {
-      bankName = 'Opay';
+    // Hydrate any missing fields from live Super Admin mirror manual_bank config (never hardcode bank details)
+    const mb = bootstrap?.mirror?.manual_bank;
+    if (!bankName && mb?.bank_name) {
+      bankName = mb.bank_name;
     }
-    if (!accNumber || accNumber === '1234567890') {
-      accNumber = '8061580055';
+    if (!accNumber && mb?.account_number) {
+      accNumber = mb.account_number;
     }
-    if (!accName || accName.toLowerCase().includes('saukiglobal')) {
-      accName = 'MOHAMMED MUSA';
+    if (!accName && mb?.account_name) {
+      accName = mb.account_name;
     }
     if (!rawNote || rawNote.toLowerCase().includes('bank:')) {
-      rawNote = 'Please send the money to this account and then send us the payment receipt or a screenshot of the transaction.';
+      rawNote = mb?.note || 'Transfer to the account above and upload your payment receipt for verification.';
     }
 
     setManualBankName(bankName);
@@ -325,48 +356,61 @@ export default function FundWallet({ onBack }: FundWalletProps) {
               <h2 className="text-3xl font-black text-white">₦ {(user?.balance || 0).toLocaleString('en-US', { minimumFractionDigits: 2 })}</h2>
             </div>
 
-            {/* Selector Tabs matching ecosystem theme */}
+            {/* Selector Tabs — Strictly Mirrors Admin Wallet Funding Master Switches */}
+            {(!canAutoAccount && !canOnlinePay && !canManualTransfer) ? (
+              <div className="glass-panel p-6 text-center mb-8 border border-amber-500/20">
+                <p className="text-sm font-bold text-white">Wallet Funding Temporarily Paused</p>
+                <p className="text-xs text-[#e1e3e4]/60 mt-1.5">All funding channels are currently turned off by the administrator. Please check back shortly.</p>
+              </div>
+            ) : (
             <div className="flex p-1 bg-white/5 border border-white/10 rounded-2xl mb-8">
-              <button
-                type="button"
-                onClick={() => setActiveTab('payvessel')}
-                className={`flex-1 py-3.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all flex flex-col items-center justify-center gap-1.5 ${
-                  activeTab === 'payvessel'
-                    ? 'bg-[#66df75] text-[#111415]'
-                    : 'text-[#e1e3e4]/50 hover:text-white'
-                }`}
-              >
-                <Landmark size={16} />
-                <span>Auto Account</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('gateway')}
-                className={`flex-1 py-3.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all flex flex-col items-center justify-center gap-1.5 ${
-                  activeTab === 'gateway'
-                    ? 'bg-[#66df75] text-[#111415]'
-                    : 'text-[#e1e3e4]/50 hover:text-white'
-                }`}
-              >
-                <CreditCard size={16} />
-                <span>Online Pay</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('manual')}
-                className={`flex-1 py-3.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all flex flex-col items-center justify-center gap-1.5 ${
-                  activeTab === 'manual'
-                    ? 'bg-[#66df75] text-[#111415]'
-                    : 'text-[#e1e3e4]/50 hover:text-white'
-                }`}
-              >
-                <Send size={16} />
-                <span>Admin Deposit</span>
-              </button>
+              {canAutoAccount && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('payvessel')}
+                  className={`flex-1 py-3.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all flex flex-col items-center justify-center gap-1.5 ${
+                    activeTab === 'payvessel'
+                      ? 'bg-[#66df75] text-[#111415]'
+                      : 'text-[#e1e3e4]/50 hover:text-white'
+                  }`}
+                >
+                  <Landmark size={16} />
+                  <span>Auto Account</span>
+                </button>
+              )}
+              {canOnlinePay && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('gateway')}
+                  className={`flex-1 py-3.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all flex flex-col items-center justify-center gap-1.5 ${
+                    activeTab === 'gateway'
+                      ? 'bg-[#66df75] text-[#111415]'
+                      : 'text-[#e1e3e4]/50 hover:text-white'
+                  }`}
+                >
+                  <CreditCard size={16} />
+                  <span>Online Pay</span>
+                </button>
+              )}
+              {canManualTransfer && (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('manual')}
+                  className={`flex-1 py-3.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all flex flex-col items-center justify-center gap-1.5 ${
+                    activeTab === 'manual'
+                      ? 'bg-[#66df75] text-[#111415]'
+                      : 'text-[#e1e3e4]/50 hover:text-white'
+                  }`}
+                >
+                  <Send size={16} />
+                  <span>Admin Deposit</span>
+                </button>
+              )}
             </div>
+            )}
 
             {/* DEDICATED ACCOUNTS PANEL */}
-            {activeTab === 'payvessel' && (
+            {activeTab === 'payvessel' && canAutoAccount && (
               <div className="space-y-6 animate-in fade-in duration-300">
                 <div className="glass-panel p-4 flex gap-3 border-[#66df75]/10">
                   <Info size={20} className="text-[#66df75] flex-shrink-0 mt-0.5" />
@@ -395,38 +439,46 @@ export default function FundWallet({ onBack }: FundWalletProps) {
                   <form onSubmit={handleCreateVirtualAccount} className="glass-panel p-6 space-y-4 border-yellow-500/20 bg-yellow-950/10">
                     <div className="text-center mb-2">
                       <p className="text-xs text-yellow-400 font-bold uppercase tracking-wider">No dynamic details assigned yet.</p>
-                      <p className="text-[10px] text-gray-400 mt-1">To automatically credit your wallet via bank transfers, please generate your dedicated accounts using your BVN or NIN.</p>
+                      <p className="text-[10px] text-gray-400 mt-1">
+                        {dvaRequiresKyc
+                          ? 'To automatically credit your wallet via bank transfers, please generate your dedicated accounts using your BVN or NIN.'
+                          : `Generate your instant ${activeDva?.display_name || 'dedicated'} virtual account with one tap — no NIN or BVN required.`}
+                      </p>
                     </div>
 
-                    <div>
-                      <label className="block text-[9px] font-black text-[#e1e3e4]/40 uppercase tracking-widest mb-1.5">BVN (11 Digits)</label>
-                      <input
-                        type="text"
-                        maxLength={11}
-                        placeholder="Enter 11-digit BVN"
-                        value={bvn}
-                        onChange={(e) => setBvn(e.target.value.replace(/\D/g, ''))}
-                        className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#66df75]/50 transition-all text-white font-mono font-bold"
-                      />
-                    </div>
+                    {dvaRequiresKyc && (
+                      <>
+                        <div>
+                          <label className="block text-[9px] font-black text-[#e1e3e4]/40 uppercase tracking-widest mb-1.5">BVN (11 Digits)</label>
+                          <input
+                            type="text"
+                            maxLength={11}
+                            placeholder="Enter 11-digit BVN"
+                            value={bvn}
+                            onChange={(e) => setBvn(e.target.value.replace(/\D/g, ''))}
+                            className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#66df75]/50 transition-all text-white font-mono font-bold"
+                          />
+                        </div>
 
-                    <div className="text-center text-[10px] text-gray-500 font-bold uppercase tracking-wider">— OR —</div>
+                        <div className="text-center text-[10px] text-gray-500 font-bold uppercase tracking-wider">— OR —</div>
 
-                    <div>
-                      <label className="block text-[9px] font-black text-[#e1e3e4]/40 uppercase tracking-widest mb-1.5">NIN (11 Digits)</label>
-                      <input
-                        type="text"
-                        maxLength={11}
-                        placeholder="Enter 11-digit NIN"
-                        value={nin}
-                        onChange={(e) => setNin(e.target.value.replace(/\D/g, ''))}
-                        className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#66df75]/50 transition-all text-white font-mono font-bold"
-                      />
-                    </div>
+                        <div>
+                          <label className="block text-[9px] font-black text-[#e1e3e4]/40 uppercase tracking-widest mb-1.5">NIN (11 Digits)</label>
+                          <input
+                            type="text"
+                            maxLength={11}
+                            placeholder="Enter 11-digit NIN"
+                            value={nin}
+                            onChange={(e) => setNin(e.target.value.replace(/\D/g, ''))}
+                            className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#66df75]/50 transition-all text-white font-mono font-bold"
+                          />
+                        </div>
+                      </>
+                    )}
 
                     <button
                       type="submit"
-                      disabled={generatingAccounts || (!bvn && !nin)}
+                      disabled={generatingAccounts || (dvaRequiresKyc && !bvn && !nin)}
                       className="w-full bg-[#66df75] text-[#111415] hover:bg-[#66df75]/95 disabled:bg-gray-700 disabled:text-gray-500 text-sm font-black py-4 rounded-xl shadow-md transition-all flex justify-center items-center gap-2 uppercase tracking-wider"
                     >
                       {generatingAccounts ? (
@@ -488,17 +540,64 @@ export default function FundWallet({ onBack }: FundWalletProps) {
                         </div>
                       );
                     })}
+
+                    {/* eData-style Decoupled Multi-DVA: offer 1-tap generation for EVERY active DVA provider the user doesn't have yet */}
+                    {(bootstrap?.gateways || [])
+                      .filter((g) => g.supports_dva)
+                      .sort((a, b) => (b.is_default_dva ? 1 : 0) - (a.is_default_dva ? 1 : 0) || a.sort_order - b.sort_order)
+                      .filter((g) => !accounts.some((acc) => String(acc.provider || '').toLowerCase() === String(g.gateway_code || '').toLowerCase()))
+                      .map((g) => (
+                        <div
+                          key={g.gateway_code}
+                          className="glass-panel p-4 border border-[#66df75]/35 bg-[#66df75]/5 flex items-center justify-between gap-3"
+                        >
+                          <div className="min-w-0">
+                            <p className="text-[11px] font-black text-white uppercase tracking-wide truncate">
+                              {g.display_name}
+                              {g.is_default_dva && (
+                                <span className="ml-1.5 text-[8px] px-1.5 py-0.5 rounded bg-[#66df75]/20 text-[#66df75]">Priority</span>
+                              )}
+                            </p>
+                            <p className="text-[10px] text-[#e1e3e4]/65 leading-snug">
+                              {g.requires_kyc
+                                ? 'Requires BVN/NIN to generate your dedicated account.'
+                                : `No NIN/BVN required — instant account${g.fee_type === 'percent' && Number(g.fee_value) > 0 ? ` (${g.fee_value}% fee)` : ''}.`}
+                            </p>
+                          </div>
+                          {!g.requires_kyc && (
+                            <button
+                              type="button"
+                              onClick={() => handleCreateForProvider(g.gateway_code, false)}
+                              disabled={generatingAccounts}
+                              className="px-3.5 py-2.5 rounded-xl bg-[#66df75] text-[#111415] font-black text-[10px] uppercase tracking-wider shrink-0 flex items-center gap-1.5 disabled:opacity-60 cursor-pointer"
+                            >
+                              {generatingAccounts ? (
+                                <div className="w-3.5 h-3.5 border-2 border-[#111415] border-t-transparent rounded-full animate-spin" />
+                              ) : (
+                                <Sparkles size={13} />
+                              )}
+                              {generatingAccounts ? 'Creating...' : 'Get Account'}
+                            </button>
+                          )}
+                        </div>
+                      ))}
                   </div>
                 )}
 
-                <p className="text-center text-[9px] font-black text-[#e1e3e4]/30 uppercase tracking-[0.1em] mt-6">
-                  Standard service gateway charge of ₦50 applies.
+                <p className="text-center text-[9px] font-black text-[#e1e3e4]/40 uppercase tracking-[0.1em] mt-6">
+                  {activeDva?.fee_type === 'flat' && Number(activeDva.fee_value) > 0
+                    ? `Standard service gateway charge of ₦${Number(activeDva.fee_value).toLocaleString()} applies.`
+                    : activeDva?.fee_type === 'percent' && Number(activeDva.fee_value) > 0
+                    ? `Standard service gateway charge of ${Number(activeDva.fee_value)}% applies.`
+                    : activeDva?.public_instructions
+                    ? activeDva.public_instructions
+                    : 'Zero gateway deposit charge applies.'}
                 </p>
               </div>
             )}
 
             {/* ONLINE GATEWAYS PAYMENT */}
-            {activeTab === 'gateway' && (
+            {activeTab === 'gateway' && canOnlinePay && (
               <form onSubmit={handleOnlinePayment} className="space-y-6 animate-in fade-in duration-300">
                 <div className="glass-panel p-4 flex gap-3 border-[#66df75]/10">
                   <Info size={20} className="text-[#66df75] flex-shrink-0 mt-0.5" />
@@ -561,7 +660,7 @@ export default function FundWallet({ onBack }: FundWalletProps) {
             )}
 
             {/* MANUAL DIRECT PAYMENT */}
-            {activeTab === 'manual' && (
+            {activeTab === 'manual' && canManualTransfer && (
               <div className="space-y-6 animate-in fade-in duration-300">
                 {manualStep === 'amount' ? (
                   <form onSubmit={handleManualInit} className="space-y-6">

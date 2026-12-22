@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
-import { ChevronLeft, Eye, EyeOff } from 'lucide-react';
+import { ChevronLeft, Eye, EyeOff, Fingerprint } from 'lucide-react';
 import { api } from '../services/api';
 import { useUser } from '../context/UserContext';
+import { useAppMirror } from '../context/AppMirrorContext';
+import { getStoredBiometricState, verifyBiometricChallenge } from '../services/biometric';
 
 interface AuthPageProps {
   initialMode?: 'login' | 'signup';
@@ -11,7 +13,14 @@ interface AuthPageProps {
 
 export default function AuthPage({ initialMode = 'login', onBack, onSuccess }: AuthPageProps) {
   const { refreshUser, setUserContext } = useUser();
+  const { isFeatureEnabled } = useAppMirror();
   const [mode, setMode] = useState<'login' | 'signup' | 'forgot' | 'verify_otp' | 'reset_password'>(initialMode);
+  const storedBio = getStoredBiometricState();
+  const canUseBiometricLogin =
+    isFeatureEnabled('enable_biometrics', true) &&
+    !!storedBio?.enrolled &&
+    !!storedBio?.loginEnabled &&
+    !!storedBio?.email;
   
   // Form Fields
   const [name, setName] = useState('');
@@ -39,6 +48,25 @@ export default function AuthPage({ initialMode = 'login', onBack, onSuccess }: A
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [infoMessage, setInfoMessage] = useState<string | null>(null);
+
+  const handleBiometricLogin = async () => {
+    if (!storedBio?.email || isLoading) return;
+    setIsLoading(true);
+    setError(null);
+    setInfoMessage(null);
+    try {
+      const loggedInUser = await verifyBiometricChallenge('login', storedBio.email);
+      if (loggedInUser && 'email' in loggedInUser) {
+        setUserContext(loggedInUser as any);
+        refreshUser().catch(() => {});
+        onSuccess();
+      }
+    } catch (err: any) {
+      setError(err?.message || 'Fingerprint sign-in failed. Please use your password.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleForgotPassword = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -363,6 +391,18 @@ export default function AuthPage({ initialMode = 'login', onBack, onSuccess }: A
                   <span className="uppercase tracking-[0.1em] font-black text-xs">Sign In</span>
                 )}
               </button>
+
+              {canUseBiometricLogin && (
+                <button
+                  type="button"
+                  disabled={isLoading}
+                  onClick={handleBiometricLogin}
+                  className="w-full py-3.5 rounded-xl bg-white/5 hover:bg-white/10 border border-[#66df75]/35 text-[#66df75] flex items-center justify-center gap-2.5 text-xs font-black uppercase tracking-wider active:scale-95 transition-all disabled:opacity-50"
+                >
+                  <Fingerprint size={18} />
+                  <span>Sign in with Fingerprint</span>
+                </button>
+              )}
             </form>
           )}
 

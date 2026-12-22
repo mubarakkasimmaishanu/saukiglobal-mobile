@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ChevronLeft, Briefcase, ShieldCheck, CheckCircle2, ArrowRight, FileText } from 'lucide-react';
 import { useUser } from '../context/UserContext';
+import { useAppMirror } from '../context/AppMirrorContext';
 import { api } from '../services/api';
 import PinInput from './PinInput';
 
@@ -10,13 +11,14 @@ interface CACRegistrationProps {
 
 export default function CACRegistration({ onBack }: CACRegistrationProps) {
   const { user, refreshUser } = useUser();
+  const { getServiceMeta } = useAppMirror();
   const [step, setStep] = useState('form');
   const [businessName, setBusinessName] = useState('');
   const [transactionPin, setTransactionPin] = useState(['', '', '', '']);
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const price = 25000;
+  const price = Number(getServiceMeta('cac')?.min_amount || 25000);
 
   const handlePurchase = async (pinParam?: string | React.MouseEvent) => {
     setIsProcessing(true);

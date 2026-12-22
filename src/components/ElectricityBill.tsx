@@ -15,11 +15,14 @@ import {
   ShieldCheck,
   Check,
   Search,
+  Download,
   X
 } from 'lucide-react';
 import PinInput from './PinInput';
 import { api } from '../services/api';
 import { useUser } from '../context/UserContext';
+import { useAppMirror } from '../context/AppMirrorContext';
+import { downloadReceiptImage, shareReceiptAsImage } from '../services/receiptShare';
 
 interface ElectricityBillProps {
   onBack: () => void;
@@ -55,6 +58,8 @@ const ALL_14_DISCOS: DiscoProvider[] = [
 
 export default function ElectricityBill({ onBack, onFund }: ElectricityBillProps) {
   const { user, refreshUser } = useUser();
+  const { getServiceMeta } = useAppMirror();
+  const minElectricityAmount = Math.max(100, Number(getServiceMeta('electricity')?.min_amount || 500));
   const [step, setStep] = useState<'form' | 'verify' | 'pin' | 'success'>('form');
   
   // DisCos State
@@ -151,9 +156,9 @@ export default function ElectricityBill({ onBack, onFund }: ElectricityBillProps
 
   const handleVerifyMeter = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!provider || !meterNumber || !amount || Number(amount) < 500) {
-      if (Number(amount) < 500) {
-        setError('Minimum single electricity payment is ₦500.00');
+    if (!provider || !meterNumber || !amount || Number(amount) < minElectricityAmount) {
+      if (Number(amount) < minElectricityAmount) {
+        setError(`Minimum single electricity payment is ₦${minElectricityAmount.toLocaleString('en-US', { minimumFractionDigits: 2 })}`);
       }
       return;
     }
@@ -225,17 +230,29 @@ export default function ElectricityBill({ onBack, onFund }: ElectricityBillProps
   };
 
   const handleShareReceipt = () => {
-    const shareMessage = `SaukiGlobal Electricity Payment:\nDisCo: ${activeDisco?.name || provider}\nMeter: ${meterNumber} (${meterType.toUpperCase()})\nCustomer: ${customerName}\nAmount: ₦${Number(amount).toLocaleString()}\nToken: ${generatedToken}`;
-    if (navigator.share) {
-      navigator.share({
-        title: 'Electricity Token Receipt',
-        text: shareMessage,
-      }).catch(() => {});
-    } else {
-      navigator.clipboard.writeText(shareMessage).then(() => {
-        alert('Receipt copied to clipboard!');
-      });
-    }
+    const tokenPart = generatedToken ? ` | Token: ${generatedToken}` : '';
+    shareReceiptAsImage({
+      id: `SG-ELC-${Date.now()}`,
+      type: 'Electricity',
+      amount: Number(amount) || 0,
+      status: 'Success',
+      date: new Date().toLocaleString(),
+      details: `${activeDisco?.name || provider} (${customerName})${tokenPart}`,
+      recipient: meterNumber,
+    });
+  };
+
+  const handleSaveReceipt = () => {
+    const tokenPart = generatedToken ? ` | Token: ${generatedToken}` : '';
+    downloadReceiptImage({
+      id: `SG-ELC-${Date.now()}`,
+      type: 'Electricity',
+      amount: Number(amount) || 0,
+      status: 'Success',
+      date: new Date().toLocaleString(),
+      details: `${activeDisco?.name || provider} (${customerName})${tokenPart}`,
+      recipient: meterNumber,
+    });
   };
 
   return (
@@ -667,25 +684,34 @@ export default function ElectricityBill({ onBack, onFund }: ElectricityBillProps
                 </div>
               </div>
               
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3 mb-3">
                 <button 
+                  type="button"
+                  onClick={handleSaveReceipt}
+                  className="w-full py-3.5 bg-white/5 hover:bg-white/10 text-white font-bold text-xs uppercase tracking-wider rounded-2xl border border-white/10 flex items-center justify-center gap-2 cursor-pointer transition-all"
+                >
+                  <Download size={16} /> Save Image
+                </button>
+                <button 
+                  type="button"
                   onClick={handleShareReceipt}
                   className="w-full py-3.5 bg-white/5 hover:bg-white/10 text-white font-bold text-xs uppercase tracking-wider rounded-2xl border border-white/10 flex items-center justify-center gap-2 cursor-pointer transition-all"
                 >
-                  <Share2 size={16} /> Share
-                </button>
-                <button 
-                  onClick={() => {
-                    setStep('form');
-                    setMeterNumber('');
-                    setAmount('');
-                    onBack();
-                  }}
-                  className="w-full btn-primary py-3.5 text-xs font-black uppercase tracking-wider rounded-2xl cursor-pointer"
-                >
-                  Done
+                  <Share2 size={16} /> Share Image
                 </button>
               </div>
+              <button 
+                type="button"
+                onClick={() => {
+                  setStep('form');
+                  setMeterNumber('');
+                  setAmount('');
+                  onBack();
+                }}
+                className="w-full btn-primary py-3.5 text-xs font-black uppercase tracking-wider rounded-2xl cursor-pointer"
+              >
+                Done
+              </button>
             </div>
           </div>
         )}

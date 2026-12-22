@@ -490,43 +490,50 @@ export default function Notifications({ onBack }: NotificationsProps) {
                         onClick={() => handleSelectNotification(notification)}
                         className={`w-full text-left glass-panel p-3.5 sm:p-4 flex items-start gap-3 transition-all relative overflow-hidden cursor-pointer hover:bg-white/[0.06] active:scale-[0.99] ${
                           !notification.isRead
-                            ? 'border-[#66df75]/30 bg-white/[0.04]'
-                            : 'border-white/5'
+                            ? 'border-emerald-500/25 shadow-sm'
+                            : 'border-white/5 opacity-85'
                         }`}
                       >
-                        {/* Left Unread Accent Strip */}
-                        {!notification.isRead && (
-                          <div className="absolute top-0 left-0 w-1 h-full bg-[#66df75]"></div>
-                        )}
-
-                        {/* Category Icon */}
-                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 mt-0.5 ${meta.bg} ${meta.color}`}>
-                          <Icon size={18} />
+                        {/* Category Icon with Unread Corner Dot */}
+                        <div className="relative shrink-0 mt-0.5">
+                          <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${meta.bg} ${meta.color}`}>
+                            <Icon size={18} />
+                          </div>
+                          {!notification.isRead && (
+                            <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[#10b981] ring-2 ring-[#111415]"></span>
+                          )}
                         </div>
 
                         {/* Content */}
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between gap-2 mb-1">
-                            <div className="flex items-center gap-1.5 min-w-0">
-                              {!notification.isRead && (
-                                <span className="w-2 h-2 rounded-full bg-[#66df75] shrink-0 shadow-[0_0_6px_#66df75]"></span>
+                            <h3
+                              className={`text-[13px] leading-snug truncate ${
+                                !notification.isRead ? 'font-black text-white' : 'font-semibold text-[#e1e3e4]/75'
+                              }`}
+                            >
+                              {cleanMojibake(notification.title)}
+                            </h3>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {notification.isRead ? (
+                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-white/5 border border-white/10 text-[9px] font-bold text-[#e1e3e4]/55">
+                                  <CheckCheck size={11} className="text-[#66df75]" />
+                                  Read
+                                </span>
+                              ) : (
+                                <span className="sg-icon-badge inline-flex items-center px-1.5 py-0.5 rounded-md bg-gradient-to-r from-[#10b981] to-[#059669] text-[9px] font-black uppercase tracking-wider text-white shadow-xs">
+                                  New
+                                </span>
                               )}
-                              <h3
-                                className={`text-[13px] leading-snug truncate ${
-                                  !notification.isRead ? 'font-black text-white' : 'font-bold text-[#e1e3e4]/85'
-                                }`}
-                              >
-                                {cleanMojibake(notification.title)}
-                              </h3>
+                              <span className="text-[10px] font-bold text-[#e1e3e4]/45 whitespace-nowrap">
+                                {formatRelativeTime(notification.created_at)}
+                              </span>
                             </div>
-                            <span className="text-[10px] font-bold text-[#e1e3e4]/45 whitespace-nowrap shrink-0">
-                              {formatRelativeTime(notification.created_at)}
-                            </span>
                           </div>
 
                           <p
                             className={`text-xs leading-relaxed line-clamp-2 break-words ${
-                              !notification.isRead ? 'text-[#e1e3e4]/80' : 'text-[#e1e3e4]/55'
+                              !notification.isRead ? 'text-[#e1e3e4]/85 font-medium' : 'text-[#e1e3e4]/55'
                             }`}
                           >
                             {previewText}
@@ -543,8 +550,8 @@ export default function Notifications({ onBack }: NotificationsProps) {
                                 </span>
                               )}
                             </div>
-                            <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-[#66df75]">
-                              Open <ChevronRight size={12} />
+                            <span className={`inline-flex items-center gap-0.5 text-[10px] font-bold ${!notification.isRead ? 'text-[#66df75]' : 'text-[#e1e3e4]/50'}`}>
+                              {notification.isRead ? 'View' : 'Open'} <ChevronRight size={12} />
                             </span>
                           </div>
                         </div>

@@ -1,5 +1,6 @@
 import React from 'react';
 import { ChevronLeft, Shield, FileText } from 'lucide-react';
+import { useAppMirror } from '../context/AppMirrorContext';
 
 interface PrivacyTermsProps {
   mode: 'privacy' | 'terms';
@@ -7,6 +8,10 @@ interface PrivacyTermsProps {
 }
 
 export default function PrivacyTerms({ mode, onBack }: PrivacyTermsProps) {
+  const { bootstrap } = useAppMirror();
+  const supportEmail = bootstrap?.mirror?.support?.email || 'info@saukiglobal.com';
+  const supportWhatsapp = bootstrap?.mirror?.support?.whatsapp || '+234 903 138 4954';
+  const supportWebsite = bootstrap?.mirror?.support?.website || 'https://saukiglobal.com';
   const isPrivacy = mode === 'privacy';
 
   return (
@@ -37,7 +42,11 @@ export default function PrivacyTerms({ mode, onBack }: PrivacyTermsProps) {
 
         {/* Content */}
         <div className="space-y-6">
-          {isPrivacy ? <PrivacyContent /> : <TermsContent />}
+          {isPrivacy ? (
+            <PrivacyContent supportEmail={supportEmail} supportWhatsapp={supportWhatsapp} supportWebsite={supportWebsite} />
+          ) : (
+            <TermsContent supportEmail={supportEmail} supportWhatsapp={supportWhatsapp} supportWebsite={supportWebsite} />
+          )}
         </div>
 
         <p className="text-center text-[10px] font-black text-[#e1e3e4]/20 uppercase tracking-[0.2em] mt-10 mb-4">
@@ -59,7 +68,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-function PrivacyContent() {
+function PrivacyContent({ supportEmail, supportWhatsapp, supportWebsite }: { supportEmail: string; supportWhatsapp: string; supportWebsite: string }) {
   return (
     <>
       <Section title="Introduction">
@@ -130,15 +139,15 @@ function PrivacyContent() {
         <p>
           For any privacy-related questions or requests, contact us at:
         </p>
-        <p className="text-[#66df75] font-bold">Email: support@saukiglobal.com</p>
-        <p className="text-[#66df75] font-bold">WhatsApp: +234 903 138 4954</p>
-        <p className="text-[#66df75] font-bold">Website: https://saukiglobal.com</p>
+        <p className="text-[#66df75] font-bold">Email: {supportEmail}</p>
+        <p className="text-[#66df75] font-bold">WhatsApp: {supportWhatsapp}</p>
+        <p className="text-[#66df75] font-bold">Website: {supportWebsite}</p>
       </Section>
     </>
   );
 }
 
-function TermsContent() {
+function TermsContent({ supportEmail, supportWhatsapp, supportWebsite }: { supportEmail: string; supportWhatsapp: string; supportWebsite: string }) {
   return (
     <>
       <Section title="Acceptance of Terms">
@@ -231,9 +240,9 @@ function TermsContent() {
         <p>
           For questions about these terms, contact us at:
         </p>
-        <p className="text-[#66df75] font-bold">Email: support@saukiglobal.com</p>
-        <p className="text-[#66df75] font-bold">WhatsApp: +234 903 138 4954</p>
-        <p className="text-[#66df75] font-bold">Website: https://saukiglobal.com</p>
+        <p className="text-[#66df75] font-bold">Email: {supportEmail}</p>
+        <p className="text-[#66df75] font-bold">WhatsApp: {supportWhatsapp}</p>
+        <p className="text-[#66df75] font-bold">Website: {supportWebsite}</p>
       </Section>
     </>
   );

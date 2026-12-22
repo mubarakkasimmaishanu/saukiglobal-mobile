@@ -1,6 +1,8 @@
 import React, { useRef, useEffect, useState } from 'react';
 import { useUser } from '../context/UserContext';
-import { Wallet, Gift, Layers } from 'lucide-react';
+import { useAppMirror } from '../context/AppMirrorContext';
+import { Wallet, Gift, Layers, Fingerprint } from 'lucide-react';
+import { getStoredBiometricState, verifyBiometricChallenge } from '../services/biometric';
 
 interface PinInputProps {
   pin: string[];
@@ -13,9 +15,34 @@ interface PinInputProps {
 
 export default function PinInput({ pin, setPin, onComplete, label, error, disabled }: PinInputProps) {
   const { user } = useUser();
+  const { isFeatureEnabled } = useAppMirror();
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
   const lastTriggeredPin = useRef('');
   const [paymentMethod, setPaymentMethod] = useState<'wallet' | 'cashback' | 'combined'>('wallet');
+  const [bioLoading, setBioLoading] = useState(false);
+  const [bioError, setBioError] = useState<string | null>(null);
+
+  const storedBio = getStoredBiometricState();
+  const canUseBiometricPurchase =
+    !disabled &&
+    !!onComplete &&
+    isFeatureEnabled('enable_biometrics', true) &&
+    !!storedBio?.enrolled &&
+    !!storedBio?.purchaseEnabled;
+
+  const handleBiometricPurchase = async () => {
+    if (!onComplete || bioLoading || disabled) return;
+    setBioLoading(true);
+    setBioError(null);
+    try {
+      await verifyBiometricChallenge('purchase');
+      onComplete('0000');
+    } catch (err: any) {
+      setBioError(err?.message || 'Fingerprint verification failed.');
+    } finally {
+      setBioLoading(false);
+    }
+  };
 
   useEffect(() => {
     localStorage.setItem('selected_payment_method', paymentMethod);
@@ -191,6 +218,21 @@ export default function PinInput({ pin, setPin, onComplete, label, error, disabl
         ))}
       </div>
       {error && <p className="text-[10px] text-red-500 mt-3 font-bold uppercase tracking-widest text-center">{error}</p>}
+      {bioError && <p className="text-[10px] text-red-500 mt-3 font-bold text-center">{bioError}</p>}
+
+      {canUseBiometricPurchase && (
+        <div className="mt-5 flex justify-center">
+          <button
+            type="button"
+            disabled={bioLoading || disabled}
+            onClick={handleBiometricPurchase}
+            className="inline-flex items-center gap-2.5 px-5 py-3 rounded-2xl bg-[#66df75]/15 hover:bg-[#66df75]/25 border border-[#66df75]/35 text-[#66df75] text-xs font-black uppercase tracking-wider active:scale-95 transition-all disabled:opacity-50"
+          >
+            <Fingerprint size={18} className={bioLoading ? 'animate-pulse' : ''} />
+            <span>{bioLoading ? 'Verifying Fingerprint...' : 'Pay with Fingerprint'}</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }

@@ -12,7 +12,8 @@ import {
   Trash2,
   Sun,
   Moon,
-  Sparkles
+  Sparkles,
+  Fingerprint
 } from 'lucide-react';
 import SecurityPassword from './profile/SecurityPassword';
 import TransactionPinSettings from './profile/TransactionPinSettings';
@@ -22,6 +23,14 @@ import DeveloperAttribution from './DeveloperAttribution';
 import { useUser } from '../context/UserContext';
 import { useNavigation } from '../context/NavigationContext';
 import { useTheme } from '../context/ThemeContext';
+import { useAppMirror } from '../context/AppMirrorContext';
+import { api } from '../services/api';
+import {
+  isBiometricAvailable,
+  getStoredBiometricState,
+  saveStoredBiometricState,
+  enrollDeviceBiometric,
+} from '../services/biometric';
 
 interface ProfileSettingsProps {
   onBack: () => void;
@@ -38,7 +47,88 @@ export default function ProfileSettings({ onBack, onLogout, onViewPricing, onVie
   const { user, loading, logout } = useUser();
   const { registerBackHandler } = useNavigation();
   const { theme, allowThemeSwitch, setTheme } = useTheme();
+  const { bootstrap, isFeatureEnabled } = useAppMirror();
   const [currentView, setCurrentView] = useState<ProfileView>('main');
+
+  // Biometric / Fingerprint Security state
+  const [bioSupported, setBioSupported] = useState<boolean>(false);
+  const [bioLoginOn, setBioLoginOn] = useState<boolean>(() => !!getStoredBiometricState()?.loginEnabled);
+  const [bioPurchaseOn, setBioPurchaseOn] = useState<boolean>(() => !!getStoredBiometricState()?.purchaseEnabled);
+  const [bioPinPromptTarget, setBioPinPromptTarget] = useState<'login' | 'purchase' | null>(null);
+  const [bioPinInput, setBioPinInput] = useState<string>('');
+  const [bioBusy, setBioBusy] = useState<boolean>(false);
+  const [bioFeedback, setBioFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+
+  useEffect(() => {
+    isBiometricAvailable().then(setBioSupported).catch(() => setBioSupported(false));
+  }, []);
+
+  const handleToggleBiometric = async (target: 'login' | 'purchase') => {
+    setBioFeedback(null);
+    const currentlyOn = target === 'login' ? bioLoginOn : bioPurchaseOn;
+
+    // Turning OFF is instant (no PIN needed)
+    if (currentlyOn) {
+      setBioBusy(true);
+      try {
+        const nextLogin = target === 'login' ? false : bioLoginOn;
+        const nextPurchase = target === 'purchase' ? false : bioPurchaseOn;
+        const res = await api.biometricSettings({
+          biometric_login_enabled: nextLogin,
+          biometric_purchase_enabled: nextPurchase,
+        });
+        if (!res.success) throw new Error(res.message);
+        setBioLoginOn(nextLogin);
+        setBioPurchaseOn(nextPurchase);
+        const stored = getStoredBiometricState();
+        if (stored) {
+          saveStoredBiometricState({ ...stored, loginEnabled: nextLogin, purchaseEnabled: nextPurchase });
+        }
+        setBioFeedback({ type: 'ok', text: `Fingerprint ${target} disabled.` });
+      } catch (err: any) {
+        setBioFeedback({ type: 'err', text: err?.message || 'Unable to update fingerprint setting.' });
+      } finally {
+        setBioBusy(false);
+      }
+      return;
+    }
+
+    // Turning ON requires 4-digit Transaction PIN + OS Fingerprint verification
+    setBioPinInput('');
+    setBioPinPromptTarget(target);
+  };
+
+  const handleConfirmEnableBiometric = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!bioPinPromptTarget || !/^\d{4}$/.test(bioPinInput) || !user?.email) {
+      setBioFeedback({ type: 'err', text: 'Please enter your valid 4-digit Transaction PIN.' });
+      return;
+    }
+    setBioBusy(true);
+    setBioFeedback(null);
+    try {
+      const nextLogin = bioPinPromptTarget === 'login' ? true : bioLoginOn;
+      const nextPurchase = bioPinPromptTarget === 'purchase' ? true : bioPurchaseOn;
+
+      const enrolled = await enrollDeviceBiometric({
+        email: user.email,
+        name: `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email,
+        pin: bioPinInput,
+        enableLogin: nextLogin,
+        enablePurchase: nextPurchase,
+      });
+
+      setBioLoginOn(enrolled.loginEnabled);
+      setBioPurchaseOn(enrolled.purchaseEnabled);
+      setBioPinPromptTarget(null);
+      setBioPinInput('');
+      setBioFeedback({ type: 'ok', text: `Fingerprint ${bioPinPromptTarget} enabled on this device!` });
+    } catch (err: any) {
+      setBioFeedback({ type: 'err', text: err?.message || 'Fingerprint enrollment failed.' });
+    } finally {
+      setBioBusy(false);
+    }
+  };
 
   useEffect(() => {
     if (currentView !== 'main') {
@@ -280,6 +370,112 @@ export default function ProfileSettings({ onBack, onLogout, onViewPricing, onVie
           </SettingsGroup>
         )}
 
+        {/* Fingerprint / Biometric Security Controls (User Toggle for Login & Purchases) */}
+        {isFeatureEnabled('enable_biometrics', true) && (
+          <SettingsGroup title="Fingerprint Security">
+            <div className="p-4 space-y-3.5">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center shrink-0">
+                    <Fingerprint size={18} />
+                  </div>
+                  <div className="min-w-0">
+                    <h4 className="text-sm font-bold text-white">Fingerprint Login</h4>
+                    <p className="text-xs text-[#e1e3e4]/50 mt-0.5">Unlock &amp; sign in with your fingerprint</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={bioBusy || !bioSupported}
+                  onClick={() => handleToggleBiometric('login')}
+                  className={`relative w-12 h-6 rounded-full transition-colors shrink-0 ${
+                    bioLoginOn ? 'bg-[#66df75]' : 'bg-white/15'
+                  } ${!bioSupported ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
+                  aria-label="Toggle Fingerprint Login"
+                >
+                  <span
+                    className={`block w-5 h-5 rounded-full bg-white shadow transform transition-transform ${
+                      bioLoginOn ? 'translate-x-6' : 'translate-x-0.5'
+                    }`}
+                  />
+                </button>
+              </div>
+
+              <div className="border-t border-white/5 pt-3.5 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center shrink-0">
+                    <Fingerprint size={18} />
+                  </div>
+                  <div className="min-w-0">
+                    <h4 className="text-sm font-bold text-white">Fingerprint Purchases</h4>
+                    <p className="text-xs text-[#e1e3e4]/50 mt-0.5">Authorize airtime, data &amp; bill payments</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={bioBusy || !bioSupported}
+                  onClick={() => handleToggleBiometric('purchase')}
+                  className={`relative w-12 h-6 rounded-full transition-colors shrink-0 ${
+                    bioPurchaseOn ? 'bg-[#66df75]' : 'bg-white/15'
+                  } ${!bioSupported ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
+                  aria-label="Toggle Fingerprint Purchases"
+                >
+                  <span
+                    className={`block w-5 h-5 rounded-full bg-white shadow transform transition-transform ${
+                      bioPurchaseOn ? 'translate-x-6' : 'translate-x-0.5'
+                    }`}
+                  />
+                </button>
+              </div>
+
+              {!bioSupported && (
+                <p className="text-[11px] text-[#e1e3e4]/50">
+                  Biometric sensor not detected in this browser. Open on a fingerprint-enabled phone or installed app to enable.
+                </p>
+              )}
+
+              {bioPinPromptTarget && (
+                <form onSubmit={handleConfirmEnableBiometric} className="pt-3 border-t border-white/10 space-y-2.5">
+                  <p className="text-xs font-bold text-white">
+                    Enter your 4-digit Transaction PIN to enable Fingerprint {bioPinPromptTarget === 'login' ? 'Login' : 'Purchases'}:
+                  </p>
+                  <div className="flex gap-2">
+                    <input
+                      type="password"
+                      inputMode="numeric"
+                      maxLength={4}
+                      value={bioPinInput}
+                      onChange={(e) => setBioPinInput(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                      placeholder="4-digit PIN"
+                      className="flex-1 px-3 py-2 rounded-xl bg-white/5 border border-white/10 text-white text-sm font-mono tracking-widest"
+                    />
+                    <button
+                      type="submit"
+                      disabled={bioBusy || bioPinInput.length !== 4}
+                      className="px-4 py-2 rounded-xl bg-[#66df75] text-[#111415] text-xs font-black uppercase tracking-wider disabled:opacity-50"
+                    >
+                      {bioBusy ? '...' : 'Verify'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setBioPinPromptTarget(null); setBioPinInput(''); }}
+                      className="px-3 py-2 rounded-xl bg-white/5 text-xs font-bold text-[#e1e3e4]/70"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {bioFeedback && (
+                <p className={`text-xs font-bold ${bioFeedback.type === 'ok' ? 'text-[#66df75]' : 'text-red-400'}`}>
+                  {bioFeedback.text}
+                </p>
+              )}
+            </div>
+          </SettingsGroup>
+        )}
+
         {/* Settings Groups */}
         <SettingsGroup title="Account settings">
           <SettingsItem
@@ -319,7 +515,7 @@ export default function ProfileSettings({ onBack, onLogout, onViewPricing, onVie
             bg="bg-emerald-500/10" color="text-emerald-400"
             isLast={true}
             onClick={() => {
-              const num = appConfig?.whatsapp || '2349031384954';
+              const num = bootstrap?.mirror?.support?.whatsapp || appConfig?.whatsapp || '2349031384954';
               window.open(`https://wa.me/${num.replace(/[^0-9]/g, '')}`, '_blank');
             }}
           />

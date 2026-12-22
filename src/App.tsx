@@ -2,6 +2,7 @@ import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { api } from './services/api';
 import InAppBannerModal, { AppBannersData, normalizeBannerData } from './components/InAppBannerModal';
 import { NavigationProvider, useNavigation } from './context/NavigationContext';
+import { useAppMirror } from './context/AppMirrorContext';
 import { isWebPortal, consumePostAuthView } from './services/webRouting';
 
 const LandingPage = lazy(() => import('./components/LandingPage'));
@@ -36,16 +37,14 @@ const ReferralsHub = lazy(() => import('./components/ReferralsHub'));
 const CURRENT_APP_VERSION = '1.0.12';
 
 const RouteFallback = () => (
-  <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-[#020d08] dark:bg-[#020d08]">
-    <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center font-black text-emerald-500 text-lg">
-      SG
-    </div>
-    <div className="w-6 h-6 border-2 border-emerald-500/25 border-t-emerald-500 rounded-full animate-spin" />
+  <div className="min-h-screen flex items-center justify-center bg-[#111415]">
+    <div className="w-8 h-8 border-[3px] border-emerald-500/25 border-t-emerald-500 rounded-full animate-spin" />
   </div>
 );
 
 function AppContent() {
   const { currentView, navigateTo, goBack } = useNavigation();
+  const { bootstrap, isFeatureEnabled, refreshBootstrap } = useAppMirror();
   const [appConfig, setAppConfig] = useState<any>(null);
   const [appBanners, setAppBanners] = useState<AppBannersData | null>(null);
 
@@ -93,6 +92,29 @@ function AppContent() {
       fetchConfigAndBanners();
     }
   }, [currentView]);
+
+  if (bootstrap?.mirror?.features?.maintenance_mode) {
+    return (
+      <div className="min-h-screen bg-[#111415] mesh-gradient flex flex-col items-center justify-center p-6 text-center">
+        <div className="glass-panel max-w-sm w-full p-8 space-y-5">
+          <div className="w-16 h-16 rounded-2xl overflow-hidden bg-[#051a10] p-2 shadow-xl ring-1 ring-emerald-500/30 mx-auto flex items-center justify-center">
+            <img src={bootstrap.mirror.branding.logo_url || '/saukilogo.png'} alt={bootstrap.mirror.app_name} className="w-full h-full object-contain rounded-xl" />
+          </div>
+          <h1 className="text-xl font-black text-white">{bootstrap.mirror.app_name} Maintenance</h1>
+          <p className="text-xs text-[#e1e3e4]/70 leading-relaxed">
+            {bootstrap.mirror.features.maintenance_message || 'We are performing scheduled maintenance. Please check back shortly.'}
+          </p>
+          <button
+            type="button"
+            onClick={() => refreshBootstrap()}
+            className="w-full btn-primary py-3 text-xs uppercase tracking-widest"
+          >
+            Check Again
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#111415] selection:bg-[#66df75] selection:text-[#111415]">
@@ -304,11 +326,11 @@ function AppContent() {
         />
       )}
 
-      {/* Floating WhatsApp Support Button */}
-      {currentView !== 'landing' && currentView !== 'login' && currentView !== 'signup' && (
+      {/* Floating WhatsApp Support Button (Server-Driven Toggle & Contact) */}
+      {currentView !== 'landing' && currentView !== 'login' && currentView !== 'signup' && isFeatureEnabled('show_whatsapp_fab', true) && (
         <button
           onClick={() => {
-            const whatsappNumber = appConfig?.whatsapp || '2349031384954';
+            const whatsappNumber = bootstrap?.mirror?.support?.whatsapp || appConfig?.whatsapp || '2349031384954';
             const cleanWhatsappNumber = whatsappNumber.replace(/[^0-9]/g, '');
             window.open(`https://wa.me/${cleanWhatsappNumber}`, '_blank');
           }}
