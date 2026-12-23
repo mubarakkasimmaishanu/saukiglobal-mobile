@@ -8,6 +8,10 @@ const config: CapacitorConfig = {
     PushNotifications: {
       presentationOptions: ["badge", "sound", "alert"],
     },
+    SystemBars: {
+      style: "DARK",
+      insetsHandling: "css",
+    },
   },
 };
 
