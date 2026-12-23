@@ -708,21 +708,9 @@ export default function UserDashboard({ onNavigate }: UserDashboardProps) {
         })()}
 
         {/* Services Grid */}
-        <section className="mb-6">
-          <div className="flex justify-between items-center mb-4">
-            <h3 className="text-xs font-black uppercase tracking-[0.18em] text-[#66df75]">Ecosystem Services</h3>
-            <button
-              type="button"
-              onClick={() => {
-                const next = !sortByFrequent;
-                setSortByFrequent(next);
-                try { localStorage.setItem('sg_service_sort_mode', next ? 'frequent' : 'default'); } catch {}
-              }}
-              className="px-2.5 py-1 rounded-full bg-white/5 border border-white/10 text-[9px] font-black uppercase tracking-wider text-[#66df75] hover:bg-white/10 transition-colors"
-              title="Switch between Most Used and Default priority order"
-            >
-              {sortByFrequent ? '★ Most Used' : 'Default Order'}
-            </button>
+        <section className="mb-5">
+          <div className="flex justify-between items-center mb-3.5">
+            <h3 className="text-[11px] font-black uppercase tracking-[0.16em] text-[#66df75]">Services</h3>
           </div>
           
           <div className="grid grid-cols-4 gap-y-5 gap-x-2.5 sm:gap-x-3.5">
@@ -758,11 +746,11 @@ export default function UserDashboard({ onNavigate }: UserDashboardProps) {
 
         {/* Recent Transactions */}
         <section className="mb-4">
-          <div className="flex justify-between items-center mb-3.5">
-            <h3 className="text-xs font-black uppercase tracking-[0.18em] text-[#66df75]">Recent Activity</h3>
+          <div className="flex justify-between items-center mb-2.5">
+            <h3 className="text-[11px] font-black uppercase tracking-[0.16em] text-[#66df75]">Recent Activity</h3>
             <button 
               onClick={() => onNavigate('history')}
-              className="text-[10px] font-bold uppercase tracking-widest text-[#e1e3e4]/50 hover:text-[#66df75] transition-colors"
+              className="text-[9.5px] font-bold uppercase tracking-widest text-[#e1e3e4]/50 hover:text-[#66df75] transition-colors"
             >
               See All
             </button>
@@ -772,6 +760,7 @@ export default function UserDashboard({ onNavigate }: UserDashboardProps) {
             transactions={recentTransactions} 
             isLoading={isLoading} 
             onRowClick={setSelectedTx}
+            compact
           />
         </section>
 
